@@ -45,7 +45,7 @@ defmodule LearningPathWeb.Router do
 
     get "/", PageController, :home
 
-    resources "/profiles", ProfileController, except: [:delete] do
+    resources "/profiles", ProfileController do
       resources "/gaps", GapController, only: [:create, :delete]
 
       resources "/path", PathController, only: [:create, :show], singleton: true do

@@ -316,4 +316,35 @@ defmodule LearningPathWeb.ProfileControllerTest do
       assert "Needed first for Node.js and TypeScript" in reasons
     end
   end
+
+  describe "delete" do
+    test "removes the profile with its path and steps", %{conn: conn} do
+      {:ok, express} = LearningPath.Skills.find_skill_by_name("Express.js")
+
+      {:ok, profile} =
+        LearningPath.Profiles.create_profile(profile_attrs(%{"goal_skill_ids" => [express.id]}))
+
+      {:ok, _path} = LearningPath.Paths.create_path(profile)
+
+      doc =
+        conn |> get(~p"/profiles/#{profile}") |> html_response(200) |> LazyHTML.from_document()
+
+      assert doc
+             |> LazyHTML.query(~s(#delete-profile[data-method="delete"][data-confirm]))
+             |> Enum.count() ==
+               1
+
+      conn = delete(conn, ~p"/profiles/#{profile}")
+      assert redirected_to(conn) == ~p"/profiles"
+      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "profile and path were deleted"
+
+      assert LearningPath.Repo.aggregate(LearningPath.Profiles.Profile, :count) == 0
+      assert LearningPath.Repo.aggregate(LearningPath.Paths.Path, :count) == 0
+      assert LearningPath.Repo.aggregate(LearningPath.Paths.Step, :count) == 0
+    end
+
+    test "a profile that is gone shows the 404 page", %{conn: conn} do
+      assert_error_sent 404, fn -> delete(conn, ~p"/profiles/999999") end
+    end
+  end
 end

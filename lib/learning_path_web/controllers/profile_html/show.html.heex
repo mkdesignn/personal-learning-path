@@ -131,6 +131,15 @@
       <.link href={~p"/profiles/new"} id="another-profile" class="btn btn-ghost btn-sm">
         <.icon name="hero-plus" class="size-4" /> Make another profile
       </.link>
+      <.link
+        href={~p"/profiles/#{@profile}"}
+        method="delete"
+        id="delete-profile"
+        data-confirm={"Delete #{@profile.name}'s profile and learning path? This can't be undone."}
+        class="btn btn-ghost btn-sm ml-auto text-error hover:bg-error/10"
+      >
+        <.icon name="hero-trash-micro" class="size-4" /> Delete profile
+      </.link>
     </div>
   </div>
 </Layouts.app>

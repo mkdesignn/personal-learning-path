@@ -37,6 +37,15 @@ defmodule LearningPathWeb.ProfileController do
 
   # Saving can change the gaps, so the path (if there is one) is rebuilt,
   # keeping the steps already done, and the message says what changed.
+  def delete(conn, %{"id" => id}) do
+    profile = Profiles.get_profile!(id)
+    {:ok, _profile} = Profiles.delete_profile(profile)
+
+    conn
+    |> put_flash(:info, "#{profile.name}'s profile and path were deleted.")
+    |> redirect(to: ~p"/profiles")
+  end
+
   def update(conn, %{"id" => id, "profile" => profile_params}) do
     profile = Profiles.get_profile!(id)
 

@@ -36,6 +36,10 @@ defmodule LearningPath.Profiles do
     |> Repo.update()
   end
 
+  @doc "Deletes a profile. Its path and steps go with it (on_delete in the migrations)."
+  @spec delete_profile(Profile.t()) :: {:ok, Profile.t()} | {:error, Ecto.Changeset.t()}
+  def delete_profile(%Profile{} = profile), do: Repo.delete(profile)
+
   # Gap changes touch only the skill lists.
   defp update_skills(profile, attrs) do
     profile
