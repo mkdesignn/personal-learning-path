@@ -7,7 +7,7 @@
 | Stack you built in | Elixir (Phoenix, Ecto, SQLite) |
 | Interface (API, CLI, UI, other) | Server-rendered HTML pages (Phoenix controllers, no LiveView) |
 | Coding agent(s) and model(s) | Claude Code, Claude Opus 5.5 |
-| LLM used in the agent feature | Gemini (`gemini-2.5-flash` by default, set with `GEMINI_MODEL`), called with Req |
+| LLM used in the agent feature | Gemini (`gemini-3.5-flash-lite` by default, set with `GEMINI_MODEL`), called with Req |
 | Extensions built, if any | |
 
 ## Decisions
@@ -167,11 +167,11 @@
 - **When:** day 1. **Area:** agent feature, reliability
 - **Context:** the brief asks for an LLM feature, and judges test what happens when the call fails. The rest of the app must not depend on it.
 - **Options considered:** let Gemini build the whole path; let Gemini only add text to the gaps page; a study plan per step, asked for with a button.
-- **Choice:** a "Get a study plan" button on each step. Gemini gets the skill, what it builds on, the skills you know and what comes next (never your name), and must answer in a fixed JSON shape that is checked field by field. The call runs under a `Task.Supervisor` and is cut off after 12 seconds. On no key, timeout, error status, broken or wrong-shaped JSON, or a crash, the plan is built from the skill graph instead, the page says so, and you can ask again. Plans are saved on the step.
+- **Choice:** a "Get a study plan" button on each step. Gemini gets the skill, what it builds on, the skills you know and what comes next (never your name), and must answer in a fixed JSON shape that is checked field by field. The call runs under a `Task.Supervisor` and is cut off after 12 seconds; busy answers (503, 429) get two quick retries inside that time. On no key, timeout, error status, broken or wrong-shaped JSON, or a crash, the plan is built from the skill graph instead, the page says so, and you can ask again. Plans are saved on the step.
 - **Why:** the path and its order stay rule-based and testable, so Gemini adds detail but can't break anything. A button means one call when you want it, not one per page view. Every failure has a test with a stubbed Gemini (`Req.Test`), so no test calls the network.
 - **Agent's role:** the agent proposed the feature and the failure list, wrote the client, fallback, pages and 20 tests, and checked the busy state and both themes in a browser. It found Req was missing from the deps and that the line redrew after a plan.
 - **Commits:** `4823f1f`
-- **Looking back:**
+- **Looking back:** the first real call showed `gemini-2.5-flash` was retired and Google often answers 503 when busy, so the default moved to `gemini-3.5-flash-lite` and busy answers are retried.
 
 
 ### D17. Levels and years per skill, and a goal in your own words

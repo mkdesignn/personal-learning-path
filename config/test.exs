@@ -37,4 +37,5 @@ config :learning_path, LearningPath.Gemini,
   api_key: "test-key",
   model: "test-model",
   timeout: 200,
+  retry_delay: 0,
   req_options: [plug: {Req.Test, LearningPath.Gemini}]

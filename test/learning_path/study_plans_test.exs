@@ -173,6 +173,29 @@ defmodule LearningPath.StudyPlansTest do
     end
   end
 
+  test "a busy answer is retried, and the retry's plan is used", %{
+    profile: p,
+    path: path,
+    node: node
+  } do
+    calls = start_supervised!({Agent, fn -> 0 end})
+
+    Req.Test.stub(LearningPath.Gemini, fn conn ->
+      case Agent.get_and_update(calls, &{&1, &1 + 1}) do
+        0 ->
+          conn |> Plug.Conn.put_status(503) |> Req.Test.json(%{"error" => %{}})
+
+        _ ->
+          Req.Test.json(conn, %{
+            "candidates" => [%{"content" => %{"parts" => [%{"text" => Jason.encode!(@good)}]}}]
+          })
+      end
+    end)
+
+    assert {:ok, _step, :gemini} = StudyPlans.create_plan(p, path, node.id)
+    assert Agent.get(calls, & &1) == 2
+  end
+
   test "asking again after a fallback can give Gemini's plan", %{
     profile: p,
     path: path,

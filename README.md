@@ -27,12 +27,13 @@ environment before you start the server:
 
 ```sh
 export GEMINI_API_KEY=your-key   # never put it in code or config files
-export GEMINI_MODEL=gemini-2.5-flash   # optional, this is the default
+export GEMINI_MODEL=gemini-3.5-flash-lite   # optional, this is the default
 mix phx.server
 ```
 
-Without a key, or when Gemini is slow (over 12 seconds), down, or answers in a
-shape the app doesn't accept, you still get a plan. It is built from the skill
+When Gemini is busy (503 or 429) the call is retried twice. Without a key, or
+when Gemini is slow (over 12 seconds), down, or answers in a shape the app
+doesn't accept, you still get a plan. It is built from the skill
 graph instead, the page says so, and you can ask Gemini again later.
 
 ## Tests

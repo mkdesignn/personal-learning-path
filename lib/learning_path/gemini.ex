@@ -8,8 +8,9 @@ defmodule LearningPath.Gemini do
   Callers decide what to show instead when it fails.
 
   Settings come from `config :learning_path, LearningPath.Gemini`: `api_key`
-  (from the `GEMINI_API_KEY` env var), `model`, `timeout` in ms, and
-  `req_options` (tests use these to plug in a stub).
+  (from the `GEMINI_API_KEY` env var), `model`, `timeout` in ms, `retry_delay`
+  in ms (busy answers like 503 are retried twice), and `req_options` (tests
+  use these to plug in a stub).
   """
 
   require Logger
@@ -78,7 +79,11 @@ defmodule LearningPath.Gemini do
         url: "#{@base_url}/models/#{config[:model]}:generateContent",
         headers: [{"x-goog-api-key", key}],
         json: body,
-        retry: false,
+        # Gemini answers 503 or 429 when it is busy. Two quick retries usually
+        # get through; the hard timeout above still caps the whole call.
+        retry: :transient,
+        max_retries: 2,
+        retry_delay: fn attempt -> Keyword.get(config, :retry_delay, 600) * (attempt + 1) end,
         receive_timeout: timeout,
         connect_options: [timeout: timeout]
       )

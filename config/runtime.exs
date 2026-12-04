@@ -29,7 +29,7 @@ config :learning_path, LearningPathWeb.Endpoint,
 if config_env() != :test do
   config :learning_path, LearningPath.Gemini,
     api_key: System.get_env("GEMINI_API_KEY"),
-    model: System.get_env("GEMINI_MODEL", "gemini-2.5-flash")
+    model: System.get_env("GEMINI_MODEL", "gemini-3.5-flash-lite")
 end
 
 if config_env() == :dev do
