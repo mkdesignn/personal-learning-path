@@ -102,15 +102,8 @@ defmodule LearningPath.Profiles.Profile do
         changeset
 
       overlap ->
-        names = Enum.map_join(overlap, ", ", &skill_name/1)
+        names = overlap |> Skills.fetch_skills() |> Enum.map_join(", ", & &1.name)
         add_error(changeset, :goal_skill_ids, "you already know #{names}")
-    end
-  end
-
-  defp skill_name(id) do
-    case Skills.fetch_skill(id) do
-      {:ok, skill} -> skill.name
-      :error -> to_string(id)
     end
   end
 

@@ -61,8 +61,8 @@ defmodule LearningPathWeb.ProfileController do
     render(conn, :show,
       page_title: profile.name,
       profile: profile,
-      known_skills: skills_for(profile.known_skill_ids),
-      goal_count: length(skills_for(profile.goal_skill_ids)),
+      known_skills: Skills.fetch_skills(profile.known_skill_ids),
+      goal_count: length(Skills.fetch_skills(profile.goal_skill_ids)),
       gaps: gaps,
       gap_tree: GapAnalysis.tree(gaps),
       path: path,
@@ -113,10 +113,6 @@ defmodule LearningPathWeb.ProfileController do
           skills: Skills.list_skills()
         ]
     )
-  end
-
-  defp skills_for(ids) do
-    for id <- ids, {:ok, skill} <- [Skills.fetch_skill(id)], do: skill
   end
 
   # Skills that could be added as a goal: not known, not a goal, not missing.

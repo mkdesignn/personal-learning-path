@@ -8,7 +8,7 @@ defmodule LearningPathWeb.PathStepController do
 
   def update(conn, %{"profile_id" => profile_id, "id" => step_id} = params) do
     profile = Profiles.get_profile!(profile_id)
-    path = Paths.get_path_for_profile(profile) || raise Ecto.NoResultsError, queryable: Paths.Path
+    path = Paths.get_path_for_profile!(profile)
     done? = params["done"] == "true"
 
     {step_id, ""} = Integer.parse(step_id)
@@ -43,10 +43,5 @@ defmodule LearningPathWeb.PathStepController do
   defp done_message(step, true, %{next_step: next}),
     do: "#{name(step.skill_id)} done. Up next: #{name(next.skill_id)}."
 
-  defp name(skill_id) do
-    case Skills.fetch_skill(skill_id) do
-      {:ok, skill} -> skill.name
-      :error -> "That step"
-    end
-  end
+  defp name(skill_id), do: Skills.name(skill_id) || "That step"
 end

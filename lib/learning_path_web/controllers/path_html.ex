@@ -33,14 +33,12 @@ defmodule LearningPathWeb.PathHTML do
     |> Enum.join(" ")
   end
 
-  defp skill_names(ids) do
-    names = for id <- ids, {:ok, skill} <- [LearningPath.Skills.fetch_skill(id)], do: skill.name
-
-    case names do
-      [one] -> one
-      _ -> "#{Enum.join(Enum.drop(names, -1), ", ")} and #{List.last(names)}"
-    end
-  end
+  defp skill_names(ids),
+    do:
+      ids
+      |> LearningPath.Skills.fetch_skills()
+      |> Enum.map(& &1.name)
+      |> LearningPath.Skills.join_names()
 
   @doc "When a path last changed, like \"on 4 Dec\"."
   def change_date(%{"at" => at}) do
@@ -64,7 +62,7 @@ defmodule LearningPathWeb.PathHTML do
   def badge(_status, _done_steps), do: nil
 
   @doc """
-  The button that asks Gemini for a step's study plan. The call can take a few
+  The button that asks the language model for a step's study plan. The call can take a few
   seconds, so `assets/js/path_progress.js` shows that it is working.
   """
   attr :profile, :map, required: true
@@ -112,7 +110,7 @@ defmodule LearningPathWeb.PathHTML do
       <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
         <.icon name="hero-book-open-micro" class="size-4 text-primary" /> Study plan
         <span class="font-normal text-base-content/60">
-          {if @gemini?, do: "written by Gemini", else: "from the skill graph"}
+          {if @gemini?, do: "written by #{LearningPath.LLM.name()}", else: "from the skill graph"}
         </span>
         <.icon
           name="hero-chevron-down-micro"
@@ -140,12 +138,12 @@ defmodule LearningPathWeb.PathHTML do
           class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-base-200 px-3 py-2"
         >
           <p class="text-base-content/70">
-            Gemini could not write this one, so it was built from the skill graph.
+            {LearningPath.LLM.name()} could not write this one, so it was built from the skill graph.
           </p>
           <.plan_button
             profile={@profile}
             step={@step}
-            label="Ask Gemini again"
+            label={"Ask #{LearningPath.LLM.name()} again"}
             class="btn btn-ghost btn-xs text-primary"
           />
         </div>

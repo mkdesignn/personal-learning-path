@@ -31,6 +31,10 @@ export GEMINI_MODEL=gemini-3.5-flash-lite   # optional, this is the default
 mix phx.server
 ```
 
+Calls go through `LearningPath.LLM`, which checks the key, sets the time
+limit and catches crashes for any provider. Gemini (`LearningPath.LLM.Gemini`) is the only one
+so far; another needs one module with `request/4` and `name/0`.
+
 When Gemini is busy (503 or 429) the call is retried twice. Without a key, or
 when Gemini is slow (over 12 seconds), down, or answers in a shape the app
 doesn't accept, you still get a plan. It is built from the skill

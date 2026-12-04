@@ -33,9 +33,10 @@ config :phoenix,
 
 # Gemini calls go to a stub in tests (Req.Test), never to the network, and give
 # up fast so the timeout tests stay quick.
-config :learning_path, LearningPath.Gemini,
+config :learning_path, LearningPath.LLM, timeout: 200
+
+config :learning_path, LearningPath.LLM.Gemini,
   api_key: "test-key",
   model: "test-model",
-  timeout: 200,
   retry_delay: 0,
-  req_options: [plug: {Req.Test, LearningPath.Gemini}]
+  req_options: [plug: {Req.Test, LearningPath.LLM.Gemini}]

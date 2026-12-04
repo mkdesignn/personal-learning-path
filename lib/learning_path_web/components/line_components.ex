@@ -12,6 +12,7 @@ defmodule LearningPathWeb.LineComponents do
   """
   use LearningPathWeb, :html
 
+  alias LearningPath.Skills
   alias LearningPathWeb.SkillIcons
 
   @doc "Nodes from a gap tree."
@@ -327,13 +328,10 @@ defmodule LearningPathWeb.LineComponents do
   def reason_text(%{goal?: true, needed_for: []}), do: "Goal"
 
   def reason_text(%{goal?: true, needed_for: names}),
-    do: "Goal, and needed first for #{join_names(names)}"
+    do: "Goal, and needed first for #{Skills.join_names(names)}"
 
   def reason_text(%{needed_for: []}), do: "Needed first"
-  def reason_text(%{needed_for: names}), do: "Needed first for #{join_names(names)}"
-
-  defp join_names([one]), do: one
-  defp join_names(names), do: "#{Enum.join(Enum.drop(names, -1), ", ")} and #{List.last(names)}"
+  def reason_text(%{needed_for: names}), do: "Needed first for #{Skills.join_names(names)}"
 
   @doc "What a skill builds on, in words, or nil."
   def builds_on_text({:sibling, skill}), do: "Similar to #{skill.name}, which you know"

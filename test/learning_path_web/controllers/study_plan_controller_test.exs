@@ -47,7 +47,7 @@ defmodule LearningPathWeb.StudyPlanControllerTest do
   end
 
   test "shows Gemini's plan under the step", %{conn: conn, profile: profile, node: node} do
-    Req.Test.stub(LearningPath.Gemini, fn conn ->
+    Req.Test.stub(LearningPath.LLM.Gemini, fn conn ->
       Req.Test.json(conn, %{
         "candidates" => [%{"content" => %{"parts" => [%{"text" => Jason.encode!(@plan)}]}}]
       })
@@ -72,7 +72,7 @@ defmodule LearningPathWeb.StudyPlanControllerTest do
     profile: profile,
     node: node
   } do
-    Req.Test.stub(LearningPath.Gemini, &Req.Test.transport_error(&1, :timeout))
+    Req.Test.stub(LearningPath.LLM.Gemini, &Req.Test.transport_error(&1, :timeout))
 
     conn = ask(conn, profile, node)
 

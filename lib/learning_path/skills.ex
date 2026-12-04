@@ -28,6 +28,31 @@ defmodule LearningPath.Skills do
   @spec fetch_skill(Skill.id()) :: {:ok, Skill.t()} | :error
   def fetch_skill(id), do: Graph.fetch(graph(), id)
 
+  @doc """
+  The skills for a list of ids, in the same order. Ids no longer in the graph
+  are left out, so data saved before the graph changed still shows.
+  """
+  @spec fetch_skills([Skill.id()]) :: [Skill.t()]
+  def fetch_skills(ids), do: for(id <- ids, {:ok, skill} <- [fetch_skill(id)], do: skill)
+
+  @doc "A skill's name, or nil if the id is not in the graph."
+  @spec name(Skill.id()) :: String.t() | nil
+  def name(id) do
+    case fetch_skill(id) do
+      {:ok, skill} -> skill.name
+      :error -> nil
+    end
+  end
+
+  @doc ~S"""
+  Names joined for a sentence: "Node.js", "Node.js and Express.js",
+  "JavaScript, Node.js and Express.js".
+  """
+  @spec join_names([String.t()]) :: String.t()
+  def join_names([]), do: ""
+  def join_names([one]), do: one
+  def join_names(names), do: "#{Enum.join(Enum.drop(names, -1), ", ")} and #{List.last(names)}"
+
   @spec find_skill_by_name(String.t()) :: {:ok, Skill.t()} | :error
   def find_skill_by_name(name), do: Graph.find_by_name(graph(), name)
 

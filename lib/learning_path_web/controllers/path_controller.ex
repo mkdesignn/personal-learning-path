@@ -47,7 +47,7 @@ defmodule LearningPathWeb.PathController do
           profile: profile,
           path: path,
           progress: progress,
-          next_name: progress.next_step && skill_name(progress.next_step.skill_id),
+          next_name: progress.next_step && Skills.name(progress.next_step.skill_id),
           nodes: step_nodes(path, Paths.step_states(path)),
           weeks: Estimate.weeks(path.total_hours - progress.done_hours),
           hours_per_week: Estimate.hours_per_week(),
@@ -89,11 +89,4 @@ defmodule LearningPathWeb.PathController do
 
   defp builds_on_kind("parent"), do: :parent
   defp builds_on_kind("sibling"), do: :sibling
-
-  defp skill_name(skill_id) do
-    case Skills.fetch_skill(skill_id) do
-      {:ok, skill} -> skill.name
-      :error -> "the next step"
-    end
-  end
 end

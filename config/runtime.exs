@@ -27,7 +27,7 @@ config :learning_path, LearningPathWeb.Endpoint,
 # never written to code, config files, logs or the database. Without a key the
 # app still works and builds plans from the skill graph instead.
 if config_env() != :test do
-  config :learning_path, LearningPath.Gemini,
+  config :learning_path, LearningPath.LLM.Gemini,
     api_key: System.get_env("GEMINI_API_KEY"),
     model: System.get_env("GEMINI_MODEL", "gemini-3.5-flash-lite")
 end

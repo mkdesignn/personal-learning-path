@@ -5,6 +5,8 @@ defmodule LearningPath.StudyPlans.Fallback do
   the skill builds on, what the developer knows, and what comes after it.
   """
 
+  alias LearningPath.Skills
+
   @doc "A plan with the same keys as a Gemini plan."
   @spec plan(map()) :: map()
   def plan(facts) do
@@ -38,7 +40,7 @@ defmodule LearningPath.StudyPlans.Fallback do
         _ -> facts.parent && "How #{facts.skill} uses what you learned in #{facts.parent}"
       end,
       "The core ideas you will use every day, one at a time",
-      facts.needed_for != [] && "What #{join(facts.needed_for)} will need from it"
+      facts.needed_for != [] && "What #{Skills.join_names(facts.needed_for)} will need from it"
     ]
     |> Enum.filter(&is_binary/1)
   end
@@ -55,8 +57,5 @@ defmodule LearningPath.StudyPlans.Fallback do
 
   defp done_when(%{skill: skill, needed_for: needed_for}),
     do:
-      "You can explain the main ideas of #{skill}, finish your project on your own, and feel ready to start #{join(needed_for)}."
-
-  defp join([one]), do: one
-  defp join(names), do: "#{Enum.join(Enum.drop(names, -1), ", ")} and #{List.last(names)}"
+      "You can explain the main ideas of #{skill}, finish your project on your own, and feel ready to start #{Skills.join_names(needed_for)}."
 end

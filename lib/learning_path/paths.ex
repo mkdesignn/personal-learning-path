@@ -25,6 +25,12 @@ defmodule LearningPath.Paths do
     |> Repo.one()
   end
 
+  @doc "Like `get_path_for_profile/1`, but raises (a 404 on the page) when there is no path."
+  @spec get_path_for_profile!(Profile.t()) :: Path.t()
+  def get_path_for_profile!(%Profile{} = profile) do
+    get_path_for_profile(profile) || raise Ecto.NoResultsError, queryable: Path
+  end
+
   @doc """
   Builds and saves the path for a profile. A profile has one path, so if it
   already has one, that path is returned as it is.
@@ -256,7 +262,7 @@ defmodule LearningPath.Paths do
   end
 
   defp check_change(steps, step, false) do
-    if Enum.any?(followers(steps, step), &done?/1), do: {:error, :has_done_followers}, else: :ok
+    if Enum.any?(steps_under(steps, step), &done?/1), do: {:error, :has_done_followers}, else: :ok
   end
 
   @doc "The step a step builds on, or nil for a step at the top of the line."
@@ -270,11 +276,12 @@ defmodule LearningPath.Paths do
     |> Enum.find(&(&1.depth == step.depth - 1))
   end
 
-  # Steps that sit under this one: the ones right after it with a greater depth.
-  defp followers(steps, step) do
+  @doc "The steps under a step on the line: the ones right after it with a greater depth."
+  @spec steps_under([Step.t()], Step.t()) :: [Step.t()]
+  def steps_under(steps, %Step{} = step) do
     steps
     |> Enum.drop_while(&(&1.id != step.id))
-    |> tl()
+    |> Enum.drop(1)
     |> Enum.take_while(&(&1.depth > step.depth))
   end
 

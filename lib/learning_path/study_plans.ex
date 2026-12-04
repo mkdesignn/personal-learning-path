@@ -1,7 +1,8 @@
 defmodule LearningPath.StudyPlans do
   @moduledoc """
-  The agent feature: a short study plan for one step of a path, written by
-  Gemini for this developer, with what they already know in mind.
+  The agent feature: a short study plan for one step of a path, written by a
+  language model (Gemini, see `LearningPath.LLM`) for this developer, with what
+  they already know in mind.
 
   A plan is a map with string keys, saved on the step:
 
@@ -13,7 +14,8 @@ defmodule LearningPath.StudyPlans do
   remembers that it came from the fallback, so Gemini can be asked again later.
   """
 
-  alias LearningPath.Gemini
+  alias LearningPath.LLM
+  alias LearningPath.Paths
   alias LearningPath.Paths.{Path, Step}
   alias LearningPath.Profiles.Profile
   alias LearningPath.Repo
@@ -52,7 +54,7 @@ defmodule LearningPath.StudyPlans do
   }
 
   @typedoc "Why a plan came from the fallback instead of Gemini."
-  @type fallback_reason :: Gemini.reason() | :invalid_plan
+  @type fallback_reason :: LLM.reason() | :invalid_plan
 
   @doc """
   Writes a study plan for a step and saves it on the step. Returns the updated
@@ -92,7 +94,7 @@ defmodule LearningPath.StudyPlans do
   @spec facts(Profile.t(), [Step.t()], Step.t()) :: {:ok, map()} | :error
   def facts(%Profile{} = profile, steps, %Step{} = step) do
     with {:ok, skill} <- Skills.fetch_skill(step.skill_id) do
-      parent = skill.parent_id && name(skill.parent_id)
+      parent = skill.parent_id && Skills.name(skill.parent_id)
 
       {:ok,
        %{
@@ -101,17 +103,21 @@ defmodule LearningPath.StudyPlans do
          goal?: step.goal,
          hours: step.hours,
          builds_on:
-           step.builds_on_skill_id && {step.builds_on_kind, name(step.builds_on_skill_id)},
+           step.builds_on_skill_id && {step.builds_on_kind, Skills.name(step.builds_on_skill_id)},
          known: known_with_levels(profile),
          experience_years: profile.experience_years,
          goal: profile.goal_kind && {profile.goal_kind, profile.goal_description},
          needed_for:
-           steps |> followers(step) |> Enum.map(&name(&1.skill_id)) |> Enum.reject(&is_nil/1)
+           steps
+           |> Paths.steps_under(step)
+           |> Enum.map(& &1.skill_id)
+           |> Skills.fetch_skills()
+           |> Enum.map(& &1.name)
        }}
     end
   end
 
-  @doc "The prompt sent to Gemini for a step's facts."
+  @doc "The prompt sent to the language model for a step's facts."
   @spec prompt(map()) :: String.t()
   def prompt(facts) do
     known =
@@ -167,7 +173,7 @@ defmodule LearningPath.StudyPlans do
   def validate(_answer), do: :error
 
   defp ask_gemini(facts, opts) do
-    with {:ok, answer} <- Gemini.generate_json(@system, prompt(facts), @schema, opts),
+    with {:ok, answer} <- LLM.generate_json(@system, prompt(facts), @schema, opts),
          {:ok, plan} <- validate(answer) |> invalid_as_error() do
       {:ok, plan}
     end
@@ -191,25 +197,10 @@ defmodule LearningPath.StudyPlans do
 
   defp text(_value, _max), do: :error
 
-  # The steps right after this one that sit under it on the line.
-  defp followers(steps, step) do
-    steps
-    |> Enum.drop_while(&(&1.id != step.id))
-    |> Enum.drop(1)
-    |> Enum.take_while(&(&1.depth > step.depth))
-  end
-
-  defp name(id) do
-    case Skills.fetch_skill(id) do
-      {:ok, skill} -> skill.name
-      :error -> nil
-    end
-  end
-
   # "PHP (advanced, 6 years)", "MySQL (beginner)".
   defp known_with_levels(profile) do
-    for id <- profile.known_skill_ids, {:ok, skill} <- [Skills.fetch_skill(id)] do
-      case Profile.skill_level(profile, id) do
+    for skill <- Skills.fetch_skills(profile.known_skill_ids) do
+      case Profile.skill_level(profile, skill.id) do
         %{level: level, years: nil} -> "#{skill.name} (#{level})"
         %{level: level, years: years} -> "#{skill.name} (#{level}, #{years} years)"
         nil -> skill.name

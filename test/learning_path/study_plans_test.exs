@@ -37,7 +37,7 @@ defmodule LearningPath.StudyPlansTest do
   end
 
   defp gemini_answers(json) do
-    Req.Test.stub(LearningPath.Gemini, fn conn ->
+    Req.Test.stub(LearningPath.LLM.Gemini, fn conn ->
       Req.Test.json(conn, %{
         "candidates" => [%{"content" => %{"parts" => [%{"text" => Jason.encode!(json)}]}}]
       })
@@ -55,7 +55,7 @@ defmodule LearningPath.StudyPlansTest do
   test "sends what the developer knows and what comes next", %{profile: p, path: path, node: node} do
     test_pid = self()
 
-    Req.Test.stub(LearningPath.Gemini, fn conn ->
+    Req.Test.stub(LearningPath.LLM.Gemini, fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
 
       send(
@@ -103,12 +103,12 @@ defmodule LearningPath.StudyPlansTest do
     end
 
     test "when the connection times out", %{profile: profile, path: path, node: node} do
-      Req.Test.stub(LearningPath.Gemini, &Req.Test.transport_error(&1, :timeout))
+      Req.Test.stub(LearningPath.LLM.Gemini, &Req.Test.transport_error(&1, :timeout))
       assert_fallback(profile, path, node, :timeout)
     end
 
     test "when Gemini answers too slowly", %{profile: profile, path: path, node: node} do
-      Req.Test.stub(LearningPath.Gemini, fn conn ->
+      Req.Test.stub(LearningPath.LLM.Gemini, fn conn ->
         # Longer than the 200 ms test timeout: the call is cut off.
         receive do
         after
@@ -121,13 +121,13 @@ defmodule LearningPath.StudyPlansTest do
     end
 
     test "when the network is down", %{profile: profile, path: path, node: node} do
-      Req.Test.stub(LearningPath.Gemini, &Req.Test.transport_error(&1, :econnrefused))
+      Req.Test.stub(LearningPath.LLM.Gemini, &Req.Test.transport_error(&1, :econnrefused))
       assert_fallback(profile, path, node, :unreachable)
     end
 
     for status <- [400, 429, 500, 503] do
       test "when Gemini returns #{status}", %{profile: profile, path: path, node: node} do
-        Req.Test.stub(LearningPath.Gemini, fn conn ->
+        Req.Test.stub(LearningPath.LLM.Gemini, fn conn ->
           conn |> Plug.Conn.put_status(unquote(status)) |> Req.Test.json(%{"error" => %{}})
         end)
 
@@ -136,7 +136,7 @@ defmodule LearningPath.StudyPlansTest do
     end
 
     test "when the answer is not JSON", %{profile: profile, path: path, node: node} do
-      Req.Test.stub(LearningPath.Gemini, fn conn ->
+      Req.Test.stub(LearningPath.LLM.Gemini, fn conn ->
         Req.Test.json(conn, %{
           "candidates" => [%{"content" => %{"parts" => [%{"text" => "Sure! Here is"}]}}]
         })
@@ -147,7 +147,7 @@ defmodule LearningPath.StudyPlansTest do
 
     test "when there are no candidates", %{profile: profile, path: path, node: node} do
       Req.Test.stub(
-        LearningPath.Gemini,
+        LearningPath.LLM.Gemini,
         &Req.Test.json(&1, %{"promptFeedback" => %{"blockReason" => "OTHER"}})
       )
 
@@ -168,7 +168,7 @@ defmodule LearningPath.StudyPlansTest do
     end
 
     test "when the call crashes", %{profile: profile, path: path, node: node} do
-      Req.Test.stub(LearningPath.Gemini, fn _conn -> raise "boom" end)
+      Req.Test.stub(LearningPath.LLM.Gemini, fn _conn -> raise "boom" end)
       assert_fallback(profile, path, node, :crashed)
     end
   end
@@ -180,7 +180,7 @@ defmodule LearningPath.StudyPlansTest do
   } do
     calls = start_supervised!({Agent, fn -> 0 end})
 
-    Req.Test.stub(LearningPath.Gemini, fn conn ->
+    Req.Test.stub(LearningPath.LLM.Gemini, fn conn ->
       case Agent.get_and_update(calls, &{&1, &1 + 1}) do
         0 ->
           conn |> Plug.Conn.put_status(503) |> Req.Test.json(%{"error" => %{}})
