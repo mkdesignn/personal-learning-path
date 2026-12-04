@@ -288,8 +288,10 @@ defmodule LearningPathWeb.LineComponents do
               <span
                 :if={@badge}
                 id="start-here"
-                class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-content"
+                class="inline-flex h-5 shrink-0 items-center rounded-full bg-secondary px-2 pt-px text-xs leading-none font-semibold text-secondary-content"
               >
+                <%!-- Overpass sits high in its line box: pt-px puts the letters in the
+                     middle of the pill. --%>
                 {@badge}
               </span>
             </h2>
