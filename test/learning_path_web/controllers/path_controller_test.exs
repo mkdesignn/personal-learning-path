@@ -45,7 +45,7 @@ defmodule LearningPathWeb.PathControllerTest do
     names =
       doc
       |> LazyHTML.query("#path-line [data-step] [data-skill-name]")
-      |> Enum.map(&LazyHTML.text/1)
+      |> Enum.map(&String.trim(LazyHTML.text(&1)))
 
     assert names == ["JavaScript", "Node.js", "Express.js", "PostgreSQL"]
 
@@ -56,7 +56,10 @@ defmodule LearningPathWeb.PathControllerTest do
 
     assert hours == ["40 h", "25 h", "15 h", "15 h"]
 
-    assert doc |> LazyHTML.query("#path-summary") |> LazyHTML.text() =~ "4 steps, about 95 hours"
+    assert doc |> LazyHTML.query("#path-summary") |> LazyHTML.text() =~
+             "Up next: JavaScript. About 95 hours to go"
+
+    assert doc |> LazyHTML.query("#progress-percent") |> LazyHTML.text() == "0%"
     assert doc |> LazyHTML.query("#path-line") |> LazyHTML.text() =~ "Similar to MySQL"
   end
 
@@ -85,5 +88,62 @@ defmodule LearningPathWeb.PathControllerTest do
 
     conn = get(conn, ~p"/profiles/#{profile}/path")
     assert redirected_to(conn) == ~p"/profiles/#{profile}"
+  end
+
+  describe "progress" do
+    defp step_id(path, name) do
+      Enum.find(path.steps, &(&1.skill_id == id(name))).id
+    end
+
+    defp status(doc, position) do
+      doc |> LazyHTML.query("#step-#{position}") |> LazyHTML.attribute("data-status") |> hd()
+    end
+
+    test "marking a step done moves you on and opens the next step", %{conn: conn} do
+      profile = profile([], ["Express.js"])
+      {:ok, path} = Paths.create_path(profile)
+
+      conn =
+        put(conn, ~p"/profiles/#{profile}/path/steps/#{step_id(path, "JavaScript")}",
+          done: "true"
+        )
+
+      assert redirected_to(conn) == ~p"/profiles/#{profile}/path?step=1"
+      assert Phoenix.Flash.get(conn.assigns.flash, :info) == "JavaScript done. Up next: Node.js."
+
+      doc = conn |> recycle() |> get(~p"/profiles/#{profile}/path?step=1") |> doc()
+      assert {status(doc, 1), status(doc, 2), status(doc, 3)} == {"done", "next", "locked"}
+      assert doc |> LazyHTML.query("#progress-percent") |> LazyHTML.text() == "50%"
+      assert doc |> LazyHTML.query("#undo-step-1") |> Enum.count() == 1
+      assert doc |> LazyHTML.query("#done-step-2") |> Enum.count() == 1
+      assert doc |> LazyHTML.query("#done-step-3") |> Enum.count() == 0
+
+      # Coming back from a tick, the line is not drawn in again.
+      assert doc |> LazyHTML.query("#path-line[data-animate]") |> Enum.count() == 0
+    end
+
+    test "a locked step can't be marked done", %{conn: conn} do
+      profile = profile([], ["Express.js"])
+      {:ok, path} = Paths.create_path(profile)
+
+      conn =
+        put(conn, ~p"/profiles/#{profile}/path/steps/#{step_id(path, "Express.js")}",
+          done: "true"
+        )
+
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) ==
+               "Finish the step it builds on first."
+
+      assert Paths.progress(Paths.get_path_for_profile(profile)).done_steps == 0
+    end
+
+    test "the profile page shows how far the path is", %{conn: conn} do
+      profile = profile([], ["TypeScript"])
+      {:ok, path} = Paths.create_path(profile)
+      {:ok, _} = Paths.set_step_done(path, step_id(path, "JavaScript"), true)
+
+      doc = conn |> get(~p"/profiles/#{profile}") |> doc()
+      assert doc |> LazyHTML.query("#open-path") |> LazyHTML.text() =~ "%"
+    end
   end
 end

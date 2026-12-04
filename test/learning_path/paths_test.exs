@@ -95,4 +95,98 @@ defmodule LearningPath.PathsTest do
       assert Estimate.weeks(11) == 2
     end
   end
+
+  describe "progress" do
+    # JavaScript, Node.js, Express.js, TypeScript (depths 0, 1, 2, 1).
+    setup do
+      {:ok, path} = profile([], ["Express.js", "TypeScript"]) |> Paths.create_path()
+
+      steps =
+        Map.new(path.steps, fn step ->
+          {:ok, s} = Skills.fetch_skill(step.skill_id)
+          {s.name, step.id}
+        end)
+
+      %{path: path, step: steps}
+    end
+
+    defp states(path) do
+      path
+      |> Paths.step_states()
+      |> Map.new(fn {id, state} ->
+        step = Enum.find(path.steps, &(&1.id == id))
+        {:ok, skill} = Skills.fetch_skill(step.skill_id)
+        {skill.name, state}
+      end)
+    end
+
+    test "a new path starts at the first step", %{path: path} do
+      assert %{done_steps: 0, percent: 0, next_step: next} = Paths.progress(path)
+      assert next.position == 1
+
+      assert states(path) == %{
+               "JavaScript" => :next,
+               "Node.js" => :locked,
+               "Express.js" => :locked,
+               "TypeScript" => :locked
+             }
+    end
+
+    test "finishing a step opens the steps that build on it", %{path: path, step: step} do
+      {:ok, path} = Paths.set_step_done(path, step["JavaScript"], true)
+
+      assert states(path) == %{
+               "JavaScript" => :done,
+               "Node.js" => :next,
+               "Express.js" => :locked,
+               "TypeScript" => :open
+             }
+
+      progress = Paths.progress(path)
+      assert progress.done_steps == 1
+      assert progress.done_hours == 40
+      assert progress.percent == div(40 * 100, progress.total_hours)
+    end
+
+    test "a step can't be done before the step it builds on", %{path: path, step: step} do
+      assert Paths.set_step_done(path, step["Express.js"], true) == {:error, :locked}
+    end
+
+    test "a step can't be undone while a step that builds on it is done", %{
+      path: path,
+      step: step
+    } do
+      {:ok, path} = Paths.set_step_done(path, step["JavaScript"], true)
+      {:ok, path} = Paths.set_step_done(path, step["Node.js"], true)
+
+      assert Paths.set_step_done(path, step["JavaScript"], false) == {:error, :has_done_followers}
+
+      by_id = Map.new(path.steps, &{&1.id, &1})
+      refute Paths.undoable?(path, by_id[step["JavaScript"]])
+      assert Paths.undoable?(path, by_id[step["Node.js"]])
+      refute Paths.undoable?(path, by_id[step["TypeScript"]])
+
+      {:ok, path} = Paths.set_step_done(path, step["Node.js"], false)
+      {:ok, path} = Paths.set_step_done(path, step["JavaScript"], false)
+      assert Paths.progress(path).done_steps == 0
+    end
+
+    test "every step done means 100 percent and no next step", %{path: path, step: step} do
+      path =
+        Enum.reduce(["JavaScript", "Node.js", "Express.js", "TypeScript"], path, fn name, path ->
+          {:ok, path} = Paths.set_step_done(path, step[name], true)
+          path
+        end)
+
+      assert %{percent: 100, next_step: nil} = Paths.progress(path)
+
+      assert Paths.get_path_for_profile(%LearningPath.Profiles.Profile{id: path.profile_id})
+             |> Paths.progress()
+             |> Map.get(:percent) == 100
+    end
+
+    test "an unknown step id is not found", %{path: path} do
+      assert Paths.set_step_done(path, -1, true) == {:error, :not_found}
+    end
+  end
 end

@@ -155,7 +155,6 @@
 - **Commits:** `0138de5`
 - **Looking back:** the first version clipped each row on its own, which left gaps in the line and cut the tops of names. One mask over the whole line fixed both.
 
-
 ### D14. A learning path is a saved snapshot of the gaps, with rule-based hours
 - **When:** day 1
 - **Area:** domain logic, data
@@ -164,6 +163,18 @@
 - **Choice:** `Paths.create_path/1` reads the gap tree top to bottom and saves one `paths` row and its `path_steps` (position, skill, depth, goal, hours, builds on). One path per profile. Hours come from `Paths.Estimate`: 40 for a top-level skill, 25 one level down, 15 deeper, halved for a similar known skill, minus a quarter for a known parent. The page shows the total and the weeks at 10 hours a week, and explains the rule.
 - **Why:** a saved list lets progress be ticked off without the order changing. A plain rule is quick, testable and easy to explain, and the LLM feature can add detail later with this as its fallback. The profile and path pages share `LineComponents`, so both draw the same line.
 - **Agent's role:** the agent proposed the snapshot and the rule, wrote the context, pages and tests, and checked the flow in a browser.
+- **Commits:** `c8ffa08`
+- **Looking back:**
+
+
+### D15. Progress is ticked step by step, in learning order
+- **When:** day 1
+- **Area:** domain logic, interface
+- **Context:** the progress check needs a clear next step, and a reload after each tick must not lose your place on the page.
+- **Options considered:** tick any step in any order; tick only open steps, undo anything with a cascade; tick only open steps, undo from the bottom of a branch up.
+- **Choice:** each step stores `completed_at`. A step opens once the step it builds on is done, and Undo shows only where nothing after it is done. Progress is counted in hours. Done steps turn grey, the yellow marker moves to the next step, and each piece of line takes the colour of the stop it leads to. A small script keeps the scroll position over the reload and glides to the next step.
+- **Why:** the order is the point of a path, so the rules keep it. No cascade means one click never wipes several steps. Hours show real progress better than step counts.
+- **Agent's role:** the agent wrote the rules, pages and tests. While I tested it, I found that undo on an early step failed with only an error, the line colours didn't match, grey stops were see-through, and the page jumped after a tick. The agent traced each and fixed it.
 - **Commits:**
 - **Looking back:**
 

@@ -8,6 +8,7 @@ defmodule LearningPath.Paths.Step do
   * `goal` tells a goal skill from a skill needed on the way.
   * `builds_on_skill_id` and `builds_on_kind` (`"parent"` or `"sibling"`) point
     at a skill the developer knows that makes this one easier, if any.
+  * `completed_at` is when the step was marked as done, or nil.
   """
 
   use Ecto.Schema
@@ -22,6 +23,7 @@ defmodule LearningPath.Paths.Step do
     field :hours, :integer
     field :builds_on_skill_id, :integer
     field :builds_on_kind, :string
+    field :completed_at, :utc_datetime
 
     belongs_to :path, Path
   end

@@ -86,20 +86,20 @@ defmodule LearningPathWeb.LineComponents do
       <span
         :if={!@first}
         aria-hidden="true"
-        class="absolute top-0 left-4 h-3 w-1 -translate-x-1/2 bg-base-content/20"
+        class="absolute top-0 left-4 h-3 w-1 -translate-x-1/2 bg-(--passed-line)"
       />
       <span
         :if={!@last}
         aria-hidden="true"
         class={[
           "absolute top-3 bottom-0 left-4 w-1 -translate-x-1/2",
-          if(@kind == :passed, do: "bg-base-content/20", else: "bg-primary")
+          if(@kind == :passed, do: "bg-(--passed-line)", else: "bg-primary")
         ]}
       />
       <span class="relative z-10 flex h-6 items-center justify-center" aria-hidden="true">
         <span class={[
           "block rounded-full",
-          @kind == :passed && "size-3.5 bg-base-content/40",
+          @kind == :passed && "size-3.5 bg-(--passed-stop)",
           @kind == :here && "size-5 bg-secondary ring-4 ring-secondary/30"
         ]} />
       </span>
@@ -114,21 +114,40 @@ defmodule LearningPathWeb.LineComponents do
   Flattens nodes into rows, each with what to draw in the columns to its left.
 
   Every column is 2rem wide, the width of the main line's column. A row at depth
-  `d` has `guides` for columns `0..d-2` (`:line` where an ancestor's branch goes
-  on below it), a `connector` in column `d-1` (`:tee` when a sibling or the main
-  line follows, `:elbow` when this is the last branch), and its own marker in
-  column `d`. `up` joins a root to the main line above it, and `down` carries
-  the line on to the row's children or the next root.
+  `d` has `guides` for columns `0..d-2`, a `connector` in column `d-1`, and its
+  own marker in column `d`:
+
+  * a guide is `{:line, status}` where an ancestor's branch goes on past this
+    row, or `:blank`;
+  * the connector is `{:tee, status}` when a sibling or the main line follows,
+    or `:elbow` when this is the last branch;
+  * `up` joins a root to the main line above it, and `down_status` carries the
+    line on to the row's first child or the next root (nil when the line ends).
+
+  Each piece of line takes the status of the stop it leads to, so the line is
+  grey where it leads to a done step and green where it leads to one still to do.
   """
   def line_rows(nodes) do
-    last = length(nodes) - 1
-
     nodes
-    |> Enum.with_index()
-    |> Enum.flat_map(fn {node, i} -> rows(node, 0, [], nil, i < last) end)
+    |> with_next_status()
+    |> Enum.flat_map(fn {node, after_status} -> rows(node, 0, [], nil, after_status) end)
   end
 
-  defp rows(%{children: children} = node, depth, guides, connector, line_goes_on?) do
+  # Pairs each node with the status of the node after it, or :end for the last.
+  defp with_next_status(nodes) do
+    Enum.zip(nodes, Enum.map(tl(nodes ++ [nil]), &((&1 && status_of(&1)) || :end)))
+    |> Enum.map(fn {node, next} -> {node, if(next == :end, do: nil, else: next)} end)
+  end
+
+  defp status_of(node), do: Map.get(node, :status) || :todo
+
+  defp rows(%{children: children} = node, depth, guides, connector, after_status) do
+    down_status =
+      case children do
+        [first | _] -> status_of(first)
+        [] -> after_status
+      end
+
     row =
       node
       |> Map.drop([:children])
@@ -138,84 +157,140 @@ defmodule LearningPathWeb.LineComponents do
         guides: guides,
         connector: connector,
         up: depth == 0,
-        down: children != [] or line_goes_on?
+        status: status_of(node),
+        down_status: down_status
       })
 
     child_guides =
-      if depth == 0, do: [], else: guides ++ [if(connector == :tee, do: :line, else: :blank)]
-
-    last = length(children) - 1
+      case {depth, connector} do
+        {0, _} -> []
+        {_, {:tee, status}} -> guides ++ [{:line, status}]
+        _ -> guides ++ [:blank]
+      end
 
     child_rows =
       children
-      |> Enum.with_index()
-      |> Enum.flat_map(fn {child, i} ->
-        child_connector = if i < last or line_goes_on?, do: :tee, else: :elbow
-        rows(child, depth + 1, child_guides, child_connector, false)
+      |> with_next_status()
+      |> Enum.flat_map(fn {child, next_sibling_status} ->
+        # After the last child, the parent's column only goes on for a root,
+        # where the main line runs on to the next root.
+        continue_status = next_sibling_status || if(depth == 0, do: after_status)
+        child_connector = if continue_status, do: {:tee, continue_status}, else: :elbow
+        rows(child, depth + 1, child_guides, child_connector, nil)
       end)
 
     [row | child_rows]
   end
 
+  @doc false
+  def rail_color(:done), do: "bg-(--passed-line)"
+  def rail_color(_status), do: "bg-primary"
+
   @doc """
   One skill on the line, drawn from the columns `line_rows/1` worked out.
-  `start` marks the first skill to learn with a pulse and a label.
+
+  `status` sets the marker and colours: `:todo` and `:locked` are green rings
+  (locked is dimmed), `:next` is a pulsing yellow ring where you are now, and
+  `:done` is a grey stop with a check, like the ground already covered above
+  "you are here". `badge` is a short label next to the name, like "Start here".
   """
   attr :row, :map, required: true
   attr :last, :boolean, default: false
-  attr :start, :boolean, default: false
+  attr :status, :atom, default: :todo, values: [:todo, :next, :done, :locked]
+  attr :badge, :string, default: nil
   attr :rest, :global
+  slot :actions
 
   def line_row(assigns) do
+    assigns =
+      assign(assigns,
+        rail: rail_color(assigns.status),
+        corner: if(assigns.status == :done, do: "border-(--passed-line)", else: "border-primary")
+      )
+
     ~H"""
     <li
       class="relative flex"
       data-kind={if @row.goal?, do: "goal", else: "prerequisite"}
       data-depth={@row.depth}
+      data-status={@status}
       {@rest}
     >
       <span :for={guide <- @row.guides} class="relative w-8 shrink-0" aria-hidden="true">
-        <span :if={guide == :line} class="absolute inset-y-0 left-4 w-1 -translate-x-1/2 bg-primary" />
+        <span
+          :if={match?({:line, _}, guide)}
+          class={["absolute inset-y-0 left-4 w-1 -translate-x-1/2", rail_color(elem(guide, 1))]}
+        />
       </span>
       <span :if={@row.connector} class="relative w-8 shrink-0" aria-hidden="true">
         <%!-- Where the line goes on past this branch it stays one straight stroke,
              and the branch curves off it, like a junction on a metro map. --%>
         <span
-          :if={@row.connector == :tee}
-          class="absolute inset-y-0 left-4 w-1 -translate-x-1/2 bg-primary"
+          :if={match?({:tee, _}, @row.connector)}
+          class={[
+            "absolute inset-y-0 left-4 w-1 -translate-x-1/2",
+            rail_color(elem(@row.connector, 1))
+          ]}
         />
-        <span class="absolute top-0 right-0 left-[calc(1rem-2px)] h-[calc(0.75rem+2px)] rounded-bl-[10px] border-b-4 border-l-4 border-primary" />
+        <span class={[
+          "absolute top-0 right-0 left-[calc(1rem-2px)] h-[calc(0.75rem+2px)] rounded-bl-[10px] border-b-4 border-l-4",
+          @corner
+        ]} />
       </span>
       <span class="relative w-8 shrink-0" aria-hidden="true">
-        <span :if={@row.up} class="absolute top-0 left-4 h-3 w-1 -translate-x-1/2 bg-primary" />
+        <span :if={@row.up} class={["absolute top-0 left-4 h-3 w-1 -translate-x-1/2", @rail]} />
         <span
           :if={@row.connector}
-          class="absolute top-3 left-0 h-1 w-4 -translate-y-1/2 bg-primary"
+          class={["absolute top-3 left-0 h-1 w-4 -translate-y-1/2", @rail]}
         />
-        <span :if={@row.down} class="absolute top-3 bottom-0 left-4 w-1 -translate-x-1/2 bg-primary" />
-        <span class="relative z-10 flex h-6 items-center justify-center">
+        <span
+          :if={@row.down_status}
+          class={["absolute top-3 bottom-0 left-4 w-1 -translate-x-1/2", rail_color(@row.down_status)]}
+        />
+        <span class="relative z-10 flex h-6 items-center justify-center" data-marker>
           <span
-            :if={@start}
-            class="absolute size-5 rounded-full bg-primary/40 motion-safe:animate-ping motion-safe:[animation-delay:var(--draw-time)]"
+            :if={@status == :next}
+            class="absolute size-5 rounded-full bg-secondary/50 motion-safe:animate-ping motion-safe:[animation-delay:var(--draw-time)]"
           />
-          <span class={[
-            "relative block rounded-full border-primary bg-base-100",
-            if(@row.goal?, do: "size-5 border-[5px]", else: "size-3.5 border-[3px]")
-          ]} />
+          <%= case @status do %>
+            <% :done -> %>
+              <span class="relative flex size-5 items-center justify-center rounded-full bg-(--passed-stop) text-white">
+                <.icon name="hero-check-micro" class="size-3.5" />
+              </span>
+            <% :next -> %>
+              <span class={[
+                "relative block rounded-full border-secondary bg-base-100",
+                if(@row.goal?, do: "size-5 border-[5px]", else: "size-4 border-4")
+              ]} />
+            <% _ -> %>
+              <span class={[
+                "relative block rounded-full border-primary bg-base-100",
+                if(@row.goal?, do: "size-5 border-[5px]", else: "size-3.5 border-[3px]")
+              ]} />
+          <% end %>
         </span>
       </span>
-      <div class={["min-w-0 flex-1 pl-4", !@last && "pb-7"]}>
+      <div class={[
+        "min-w-0 flex-1 pl-4",
+        !@last && "pb-7",
+        @status == :locked && "opacity-60"
+      ]}>
         <div class="-mt-1.5 flex items-center gap-3">
           <.skill_icon name={@row.skill.name} />
           <div class="min-w-0 flex-1">
             <h2 class="flex items-center gap-2 text-lg font-semibold">
-              <span class="truncate" data-skill-name>{@row.skill.name}</span>
               <span
-                :if={@start}
+                class={["truncate", @status == :done && "text-base-content/60"]}
+                data-skill-name
+              >
+                {@row.skill.name}
+              </span>
+              <span
+                :if={@badge}
                 id="start-here"
                 class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-content"
               >
-                Start here
+                {@badge}
               </span>
             </h2>
             <p class="text-sm text-base-content/60" data-reason>{reason_text(@row)}</p>
@@ -235,6 +310,9 @@ defmodule LearningPathWeb.LineComponents do
           <.skill_icon name={elem(@row.builds_on, 1).name} size={:sm} />
           {hint}
         </p>
+        <div :if={@actions != []} class="mt-3 ml-12">
+          {render_slot(@actions)}
+        </div>
       </div>
     </li>
     """

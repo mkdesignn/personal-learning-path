@@ -89,4 +89,122 @@ defmodule LearningPath.Paths do
       {:error, _step, changeset, _changes} -> {:error, changeset}
     end
   end
+
+  ## Progress
+
+  @doc """
+  Where a path stands: steps and hours done, the percent done by hours, and the
+  next step to work on (nil when every step is done).
+  """
+  @spec progress(Path.t()) :: %{
+          done_steps: non_neg_integer(),
+          total_steps: non_neg_integer(),
+          done_hours: non_neg_integer(),
+          total_hours: non_neg_integer(),
+          percent: 0..100,
+          next_step: Step.t() | nil
+        }
+  def progress(%Path{steps: steps}) do
+    done = Enum.filter(steps, &done?/1)
+    total_hours = steps |> Enum.map(& &1.hours) |> Enum.sum()
+    done_hours = done |> Enum.map(& &1.hours) |> Enum.sum()
+
+    %{
+      done_steps: length(done),
+      total_steps: length(steps),
+      done_hours: done_hours,
+      total_hours: total_hours,
+      percent: if(total_hours == 0, do: 0, else: div(done_hours * 100, total_hours)),
+      # Steps are in learning order, so the first one not done always has the
+      # step it builds on done already.
+      next_step: Enum.find(steps, &(not done?(&1)))
+    }
+  end
+
+  @doc """
+  Each step's state, by id: `:done`, `:next` (the first step not done), `:open`
+  (the step it builds on is done, so it can be started), or `:locked`.
+  """
+  @spec step_states(Path.t()) :: %{integer() => :done | :next | :open | :locked}
+  def step_states(%Path{steps: steps} = path) do
+    next = progress(path).next_step
+
+    Map.new(steps, fn step ->
+      state =
+        cond do
+          done?(step) -> :done
+          next && step.id == next.id -> :next
+          ready?(steps, step) -> :open
+          true -> :locked
+        end
+
+      {step.id, state}
+    end)
+  end
+
+  @doc """
+  Whether a step can be marked as not done now: it is done, and no step that
+  builds on it is done. Undo works from the bottom of a branch up.
+  """
+  @spec undoable?(Path.t(), Step.t()) :: boolean()
+  def undoable?(%Path{steps: steps}, %Step{} = step) do
+    done?(step) and check_change(steps, step, false) == :ok
+  end
+
+  @doc """
+  Marks a step as done, or as not done.
+
+  A step can only be done once the step it builds on is done: Express.js waits
+  for Node.js. A step can only be undone while no step that builds on it is done.
+  """
+  @spec set_step_done(Path.t(), integer(), boolean()) ::
+          {:ok, Path.t()} | {:error, :not_found | :locked | :has_done_followers}
+  def set_step_done(%Path{steps: steps} = path, step_id, done?) do
+    with %Step{} = step <- Enum.find(steps, &(&1.id == step_id)) || {:error, :not_found},
+         :ok <- check_change(steps, step, done?) do
+      completed_at = if done?, do: DateTime.utc_now(:second), else: nil
+
+      step
+      |> Ecto.Changeset.change(completed_at: completed_at)
+      |> Repo.update!()
+
+      {:ok, Repo.preload(path, :steps, force: true)}
+    end
+  end
+
+  defp check_change(steps, step, true) do
+    if ready?(steps, step), do: :ok, else: {:error, :locked}
+  end
+
+  defp check_change(steps, step, false) do
+    if Enum.any?(followers(steps, step), &done?/1), do: {:error, :has_done_followers}, else: :ok
+  end
+
+  @doc "The step a step builds on, or nil for a step at the top of the line."
+  @spec builds_on_step([Step.t()], Step.t()) :: Step.t() | nil
+  def builds_on_step(_steps, %Step{depth: 0}), do: nil
+
+  def builds_on_step(steps, %Step{} = step) do
+    steps
+    |> Enum.take_while(&(&1.id != step.id))
+    |> Enum.reverse()
+    |> Enum.find(&(&1.depth == step.depth - 1))
+  end
+
+  # Steps that sit under this one: the ones right after it with a greater depth.
+  defp followers(steps, step) do
+    steps
+    |> Enum.drop_while(&(&1.id != step.id))
+    |> tl()
+    |> Enum.take_while(&(&1.depth > step.depth))
+  end
+
+  defp ready?(steps, step) do
+    case builds_on_step(steps, step) do
+      nil -> true
+      parent -> done?(parent)
+    end
+  end
+
+  defp done?(%Step{completed_at: completed_at}), do: completed_at != nil
 end

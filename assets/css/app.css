@@ -91,6 +91,25 @@
   --noise: 0;
 }
 
+/* Solid greys for ground already covered on the line. They must not be see-through,
+   or the line behind a grey station shows through it. */
+:root, [data-theme=light] {
+  --passed-stop: #9ba3b0;
+  --passed-line: #d5dae2;
+}
+
+[data-theme=dark] {
+  --passed-stop: #6b7487;
+  --passed-line: #343e52;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    --passed-stop: #6b7487;
+    --passed-line: #343e52;
+  }
+}
+
 @font-face {
   font-family: "Overpass";
   font-style: normal;
@@ -132,7 +151,21 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  #profile-line, #path-line {
+  #profile-line, #path-line[data-animate] {
     animation: line-draw var(--draw-time, 1s) cubic-bezier(0.35, 0, 0.25, 1) backwards;
+  }
+}
+
+/* The marker of the step just marked as done or undone pops once, so you can
+   see what changed after the page reloads. */
+@keyframes marker-pop {
+  0% { transform: scale(0.4); }
+  60% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-changed] [data-marker] {
+    animation: marker-pop 450ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
   }
 }

@@ -20,7 +20,9 @@ defmodule LearningPathWeb.Router do
     get "/", PageController, :home
 
     resources "/profiles", ProfileController, only: [:new, :create, :show] do
-      resources "/path", PathController, only: [:create, :show], singleton: true
+      resources "/path", PathController, only: [:create, :show], singleton: true do
+        resources "/steps", PathStepController, only: [:update]
+      end
     end
   end
 

@@ -28,6 +28,7 @@ defmodule LearningPathWeb.ProfileController do
   def show(conn, %{"id" => id}) do
     profile = Profiles.get_profile!(id)
     gaps = Profiles.analyze_gaps(profile)
+    path = Paths.get_path_for_profile(profile)
 
     render(conn, :show,
       page_title: profile.name,
@@ -36,7 +37,8 @@ defmodule LearningPathWeb.ProfileController do
       goal_count: length(skills_for(profile.goal_skill_ids)),
       gaps: gaps,
       gap_tree: GapAnalysis.tree(gaps),
-      path: Paths.get_path_for_profile(profile)
+      path: path,
+      path_percent: path && Paths.progress(path).percent
     )
   end
 

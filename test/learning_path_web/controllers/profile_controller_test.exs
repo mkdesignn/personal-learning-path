@@ -85,7 +85,9 @@ defmodule LearningPathWeb.ProfileControllerTest do
     @kubernetes 88
 
     defp gap_names(doc, selector) do
-      doc |> LazyHTML.query(selector <> " [data-skill-name]") |> Enum.map(&LazyHTML.text/1)
+      doc
+      |> LazyHTML.query(selector <> " [data-skill-name]")
+      |> Enum.map(&String.trim(LazyHTML.text(&1)))
     end
 
     test "missing skills in order, with why each is needed and what it builds on", %{conn: conn} do
@@ -147,7 +149,7 @@ defmodule LearningPathWeb.ProfileControllerTest do
 
       depths =
         Enum.map(rows, fn row ->
-          {row |> LazyHTML.query("[data-skill-name]") |> LazyHTML.text(),
+          {row |> LazyHTML.query("[data-skill-name]") |> LazyHTML.text() |> String.trim(),
            row |> LazyHTML.attribute("data-depth") |> hd()}
         end)
 
@@ -163,7 +165,7 @@ defmodule LearningPathWeb.ProfileControllerTest do
       reasons =
         doc
         |> LazyHTML.query("#profile-line [data-gap] [data-reason]")
-        |> Enum.map(&LazyHTML.text/1)
+        |> Enum.map(&String.trim(LazyHTML.text(&1)))
 
       assert "Needed first for Node.js and TypeScript" in reasons
     end

@@ -26,6 +26,7 @@ import {hooks as colocatedHooks} from "phoenix-colocated/learning_path"
 import topbar from "../vendor/topbar"
 import {initSkillPickers} from "./skill_picker"
 import {initFlashes} from "./flash"
+import {initPathProgress} from "./path_progress"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
@@ -50,6 +51,7 @@ window.liveSocket = liveSocket
 
 initSkillPickers()
 initFlashes()
+initPathProgress()
 
 // The lines below enable quality of life phoenix_live_reload
 // development features:

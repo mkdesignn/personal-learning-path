@@ -40,21 +40,32 @@ defmodule LearningPathWeb.PathController do
         |> redirect(to: ~p"/profiles/#{profile}")
 
       path ->
+        progress = Paths.progress(path)
+
         render(conn, :show,
           page_title: "Learning path for #{profile.name}",
           profile: profile,
           path: path,
-          nodes: step_nodes(path.steps),
-          weeks: Estimate.weeks(path.total_hours),
-          hours_per_week: Estimate.hours_per_week()
+          progress: progress,
+          next_name: progress.next_step && skill_name(progress.next_step.skill_id),
+          nodes: step_nodes(path, Paths.step_states(path)),
+          weeks: Estimate.weeks(path.total_hours - progress.done_hours),
+          hours_per_week: Estimate.hours_per_week(),
+          # Coming back from ticking a step: don't draw the line in again, and
+          # mark the step that changed so its marker can pop.
+          animate?: is_nil(conn.params["step"]),
+          changed_position: conn.params["step"]
         )
     end
   end
 
   # Steps whose skill left the graph are skipped, so an old path still opens.
-  defp step_nodes(steps) do
-    for step <- steps, {:ok, skill} <- [Skills.fetch_skill(step.skill_id)] do
+  defp step_nodes(path, states) do
+    for step <- path.steps, {:ok, skill} <- [Skills.fetch_skill(step.skill_id)] do
       %{
+        step: step,
+        status: states[step.id],
+        undoable?: Paths.undoable?(path, step),
         skill: skill,
         goal?: step.goal,
         depth: step.depth,
@@ -75,4 +86,11 @@ defmodule LearningPathWeb.PathController do
 
   defp builds_on_kind("parent"), do: :parent
   defp builds_on_kind("sibling"), do: :sibling
+
+  defp skill_name(skill_id) do
+    case Skills.fetch_skill(skill_id) do
+      {:ok, skill} -> skill.name
+      :error -> "the next step"
+    end
+  end
 end
