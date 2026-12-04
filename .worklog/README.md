@@ -44,7 +44,7 @@
 
 - **When:** day 1
 - **Area:** architecture
-- **Context:** the kick-off video says "pick one stack", and the organizers then said the five core capabilities must be in one stack from my distance. Anything on top can be in any stack.
+- **Context:** the kick-off video says "pick one stack", and the organizers then said the five core capabilities must be in one stack from my distance. Anything on top can be in any stack. They later confirmed that using both is fine, but the submission form takes one stack, and it should be the one the core is built in. So the form says Elixir.
 - **Options considered:** keep the Rust core and ask for an exception; move all core logic to Elixir and drop Rust; move core logic to Elixir and use Rust only for an extension.
 - **Choice:** all five core capabilities in Elixir. The Rustler crate is removed before any logic was written in it. Rust may return later as a separate extension, for example a small CLI.
 - **Why:** it keeps the entry within the rules, and judges score idiomatic code in one stack. Removing the crate now costs almost nothing because it only held a test function. Trade-off: the graph logic is written in Elixir instead of Rust, which is fine for 100 skills.
@@ -77,7 +77,7 @@
 - **Choice:** for each goal, walk from the root down and add every skill not known yet, once, parents first. Knowing a skill counts as knowing its parents (MySQL means SQL). Each gap records why it's there (goal, or needed first for X) and what it builds on: a known sibling (PostgreSQL after MySQL), or else a known parent.
 - **Why:** it matches how people learn and is easy to explain on screen. The "builds on" hint is what the learning path will use to shorten time estimates and show what can be skipped. A weighted search would be overkill for a graph at most 3 levels deep.
 - **Agent's role:** the agent wrote the rules and tests. Running a real example showed SQL listed as missing for someone who knows MySQL, so we added the implied-parents rule and made a sibling hint win over a parent hint.
-- **Commits:**
+- **Commits:** `41ab93d`
 - **Looking back:**
 
 ## Anything else
