@@ -27,6 +27,7 @@ defmodule LearningPathWeb.ProfileController do
     profile = Profiles.get_profile!(id)
 
     render(conn, :show,
+      page_title: profile.name,
       profile: profile,
       known_skills: skills_for(profile.known_skill_ids),
       goal_skills: skills_for(profile.goal_skill_ids)
@@ -34,7 +35,11 @@ defmodule LearningPathWeb.ProfileController do
   end
 
   defp render_form(conn, changeset) do
-    render(conn, :new, form: Phoenix.Component.to_form(changeset), skills: Skills.list_skills())
+    render(conn, :new,
+      page_title: "New profile",
+      form: Phoenix.Component.to_form(changeset),
+      skills: Skills.list_skills()
+    )
   end
 
   defp skills_for(ids) do

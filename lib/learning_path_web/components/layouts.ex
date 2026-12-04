@@ -35,34 +35,24 @@ defmodule LearningPathWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8">
-      <div class="flex-1">
-        <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={~p"/images/logo.svg"} width="36" />
-          <span class="text-sm font-semibold">v{Application.spec(:phoenix, :vsn)}</span>
-        </a>
-      </div>
-      <div class="flex-none">
-        <ul class="flex px-1 space-x-4 items-center">
-          <li>
-            <a href="https://phoenixframework.org/" class="btn btn-ghost">Website</a>
-          </li>
-          <li>
-            <a href="https://github.com/phoenixframework/phoenix" class="btn btn-ghost">GitHub</a>
-          </li>
-          <li>
-            <.theme_toggle />
-          </li>
-          <li>
-            <a href="https://phoenix.hexdocs.pm/overview.html" class="btn btn-primary">
-              Get Started <span aria-hidden="true">&rarr;</span>
-            </a>
-          </li>
-        </ul>
-      </div>
+    <header class="border-b border-base-300 bg-base-100/80 backdrop-blur">
+      <nav class="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <.link href={~p"/"} id="home-link" class="group flex items-center gap-2.5">
+          <span class="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-content transition group-hover:scale-105">
+            <.icon name="hero-map" class="size-5" />
+          </span>
+          <span class="font-semibold tracking-tight">Learning Path</span>
+        </.link>
+        <div class="flex items-center gap-2">
+          <.link href={~p"/profiles/new"} id="nav-new-profile" class="btn btn-ghost btn-sm">
+            New profile
+          </.link>
+          <.theme_toggle />
+        </div>
+      </nav>
     </header>
 
-    <main class="px-4 py-20 sm:px-6 lg:px-8">
+    <main class="px-4 py-8 sm:px-6 sm:py-10">
       <div class="mx-auto max-w-4xl space-y-4">
         {render_slot(@inner_block)}
       </div>

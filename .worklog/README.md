@@ -133,7 +133,7 @@
 - **Choice:** the browser drops case, punctuation, spaces and a version number at the end, then scores each card: exact, start of a word, inside a word, or a small typo. A match on the skill beats a match on what it builds on, and better matches are shown first. One or two letters only match the start of a name. Aliases like `k8s` and `postgres` live in `LearningPathWeb.SkillSearch`, with a test that each one names a real skill.
 - **Why:** 100 skills is small enough to score on every key press, so a library or a round trip adds nothing. Aliases cover what no spelling rule can guess. Trade-off: the alias list is kept by hand.
 - **Agent's role:** the agent wrote the rules and tried 25 spellings in a real browser. That showed `s3` also finding "MS 365", which led to the short-word rule.
-- **Commits:**
+- **Commits:** `0896ec7`
 - **Looking back:**
 
 ## Anything else

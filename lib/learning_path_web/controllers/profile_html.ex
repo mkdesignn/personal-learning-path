@@ -57,21 +57,26 @@ defmodule LearningPathWeb.ProfileHTML do
       </label>
 
       <div
-        class="max-h-[28rem] overflow-y-auto rounded-box border border-base-300 p-3"
+        class="max-h-80 overflow-y-auto rounded-box border border-base-300 p-2.5"
         data-skill-scroll
       >
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           <label
             :for={skill <- @skills}
             data-skill-card
             data-terms={Enum.join(SkillSearch.terms(skill.name), "|")}
             data-parent={@parent_names[skill.parent_id]}
-            class={[
-              "group flex items-center gap-3 rounded-xl border border-base-300 bg-base-100 p-3",
-              "cursor-pointer transition duration-150 hover:-translate-y-0.5 hover:shadow-sm",
-              "hover:border-primary/40 has-checked:border-primary has-checked:bg-primary/5",
-              "has-focus-visible:ring-2 has-focus-visible:ring-primary/50"
-            ]}
+            class={
+              [
+                # `relative` keeps the visually hidden checkbox inside the card. Without
+                # it, the 200 hidden inputs sit outside the scroll box and stretch the page.
+                "group relative flex items-center gap-3 rounded-xl border border-base-300",
+                "bg-base-100 px-3 py-2.5",
+                "cursor-pointer transition duration-150 hover:-translate-y-0.5 hover:shadow-sm",
+                "hover:border-primary/40 has-checked:border-primary has-checked:bg-primary/5",
+                "has-focus-visible:ring-2 has-focus-visible:ring-primary/50"
+              ]
+            }
           >
             <input
               type="checkbox"
@@ -114,10 +119,10 @@ defmodule LearningPathWeb.ProfileHTML do
     assigns = assign(assigns, :icon, SkillIcons.for_name(assigns.name))
 
     ~H"""
-    <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white ring-1 ring-base-300">
+    <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white ring-1 ring-base-300">
       <%= case @icon do %>
         <% {:logo, file} -> %>
-          <img src={~p"/images/skills/#{file}"} alt="" class="size-6" loading="lazy" />
+          <img src={~p"/images/skills/#{file}"} alt="" class="size-5" loading="lazy" />
         <% {:hero, hero} -> %>
           <.icon name={hero} class="size-5 text-neutral-600" />
       <% end %>
