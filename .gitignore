@@ -40,10 +40,7 @@ npm-debug.log
 *.db-*
 
 
-# Rust binary artifacts
-/target/
 
 # Editor
 /.idea/
 
-/priv/native/

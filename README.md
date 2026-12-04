@@ -2,29 +2,26 @@
 
 You enter your current skills and a goal. The service shows which skills you're missing, gives you a step-by-step path to learn them, and tracks your progress.
 
-**Stack:** Elixir (Phoenix, Ecto, SQLite) with a Rust core called through Rustler.
+**Stack:** Elixir (Phoenix, Ecto, SQLite).
 
 ## Layout
 
-- `lib/`: the Elixir app (web pages, storage, LLM calls)
-- `native/path_core/`: the Rust core (skill graph, gap analysis, path order)
+- `lib/learning_path/`: the core: skill graph, gap analysis, path, progress, LLM calls
+- `lib/learning_path_web/`: the web pages
 - `priv/data/skills.json`: the skill graph from the challenge starter kit
 - `.worklog/README.md`: decision log
 
 ## Run it locally
 
-You need Elixir 1.18+ (with Erlang/OTP) and a stable Rust toolchain.
+You need Elixir 1.18+ (with Erlang/OTP).
 
 ```sh
 mix setup        # deps, database, assets
 mix phx.server   # http://localhost:4000
 ```
 
-The Rust crate compiles automatically on `mix compile`.
-
 ## Tests
 
 ```sh
 mix test
-cargo test --manifest-path native/path_core/Cargo.toml
 ```

@@ -41,7 +41,6 @@ defmodule LearningPath.MixProject do
   defp deps do
     [
       {:phoenix, "~> 1.8.17"},
-      {:rustler, "~> 0.38.0", runtime: false},
       {:phoenix_ecto, "~> 4.5"},
       {:ecto_sql, "~> 3.13"},
       {:ecto_sqlite3, ">= 0.0.0"},

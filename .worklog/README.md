@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Stack you built in | Elixir (Phoenix, Ecto, SQLite) + Rust (core logic via Rustler) |
+| Stack you built in | Elixir (Phoenix, Ecto, SQLite) |
 | Interface (API, CLI, UI, other) | Server-rendered HTML pages (Phoenix controllers, no LiveView) |
 | Coding agent(s) and model(s) | Claude Code, Claude Opus 5.5 |
 | LLM used in the agent feature | |
@@ -21,8 +21,8 @@
 - **Choice:** one Elixir app with a Rust core called through Rustler (a NIF).
 - **Why:** Rust holds the pure logic (skill graph, gap analysis, path order), which is easy to type and test. Elixir holds the parts that can fail, like LLM calls, where supervisors and timeouts give a clean fallback. One app means one command to run it. Trade-off: a crash inside a NIF can take down the VM, so the Rust side stays small and returns `Result`s instead of panicking.
 - **Agent's role:** the agent laid out the split and scaffolded both sides. I chose to use both languages.
-- **Commits:**
-- **Looking back:**
+- **Commits:** `cf70aab`
+- **Looking back:** replaced by D3 on day 1. The organizers said the five core capabilities must be in one stack, so this split doesn't fit the rules.
 
 ---
 
@@ -35,6 +35,20 @@
 - **Choice:** plain Phoenix controllers and HEEx templates, SQLite for storage.
 - **Why:** pages are easier to follow in a video than curl output. I chose not to use LiveView to keep the request flow simple and close to what I know. SQLite means no database server to install. Trade-off: no live updates without a page reload.
 - **Agent's role:** I couldn't decide on the interface, so the agent proposed this one and I accepted.
+- **Commits:** `cf70aab`
+- **Looking back:**
+
+---
+
+### D3. Core in Elixir only, Rust only for extensions
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** the kick-off video says "pick one stack", and the organizers then said the five core capabilities must be in one stack from my distance. Anything on top can be in any stack.
+- **Options considered:** keep the Rust core and ask for an exception; move all core logic to Elixir and drop Rust; move core logic to Elixir and use Rust only for an extension.
+- **Choice:** all five core capabilities in Elixir. The Rustler crate is removed before any logic was written in it. Rust may return later as a separate extension, for example a small CLI.
+- **Why:** it keeps the entry within the rules, and judges score idiomatic code in one stack. Removing the crate now costs almost nothing because it only held a test function. Trade-off: the graph logic is written in Elixir instead of Rust, which is fine for 100 skills.
+- **Agent's role:** the agent read the kick-off video slides, flagged the "pick one stack" rule, and paused before writing Rust logic. I got the clarification from the organizers. The agent then removed the crate and Rustler.
 - **Commits:**
 - **Looking back:**
 
