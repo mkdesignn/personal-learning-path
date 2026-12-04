@@ -80,4 +80,18 @@
 - **Commits:** `41ab93d`
 - **Looking back:**
 
+---
+
+### D6. Project CLAUDE.md as the agent's rulebook, sessions run from the repo
+
+- **When:** day 1
+- **Area:** agent setup
+- **Context:** the rules (Elixir-only core, work log trailers, no secrets) kept coming up in conversation, and the first session was started from another project folder, so its log mixes in unrelated context.
+- **Options considered:** repeat the rules in each prompt; rely on the Phoenix-generated `AGENTS.md` alone; add a project `CLAUDE.md` that imports `AGENTS.md` and adds the hackathon rules.
+- **Choice:** a project `CLAUDE.md` that imports `AGENTS.md`. From day 2 every session starts inside this repo so its logs hold only this project. The day 1 log gets exported with unrelated context and personal details removed.
+- **Why:** rules in a file apply to every session and can be reviewed in git. Trade-off: the file has to be kept in sync when a decision changes a rule.
+- **Agent's role:** the agent noticed the first session's log was stored under another project and proposed the file. I asked for it to be added.
+- **Commits:**
+- **Looking back:**
+
 ## Anything else
