@@ -23,11 +23,13 @@ import "phoenix_html"
 import {initSkillLevels, initSkillPickers} from "./skill_picker"
 import {initFlashes} from "./flash"
 import {initPathProgress} from "./path_progress"
+import {initThemeToggle} from "./theme"
 
 initSkillPickers()
 initSkillLevels()
 initFlashes()
 initPathProgress()
+initThemeToggle()
 
 // The lines below enable quality of life phoenix_live_reload
 // development features:
