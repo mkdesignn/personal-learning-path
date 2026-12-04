@@ -44,7 +44,9 @@ defmodule LearningPathWeb.ProfileControllerTest do
 
     assert doc |> LazyHTML.query("#known-skills") |> LazyHTML.text() =~ "MySQL"
 
-    assert doc |> LazyHTML.query(~s(#profile-line [data-gap="goal"])) |> LazyHTML.text() =~
+    assert doc
+           |> LazyHTML.query(~s(#profile-line [data-gap][data-kind="goal"]))
+           |> LazyHTML.text() =~
              "PostgreSQL"
   end
 
@@ -83,7 +85,7 @@ defmodule LearningPathWeb.ProfileControllerTest do
     @kubernetes 88
 
     defp gap_names(doc, selector) do
-      doc |> LazyHTML.query(selector <> " h2 .truncate") |> Enum.map(&LazyHTML.text/1)
+      doc |> LazyHTML.query(selector <> " [data-skill-name]") |> Enum.map(&LazyHTML.text/1)
     end
 
     test "missing skills in order, with why each is needed and what it builds on", %{conn: conn} do
@@ -98,7 +100,7 @@ defmodule LearningPathWeb.ProfileControllerTest do
         conn |> get(~p"/profiles/#{profile}") |> html_response(200) |> LazyHTML.from_document()
 
       assert gap_names(doc, "#profile-line [data-gap]") == ["PostgreSQL", "DevOps", "Kubernetes"]
-      assert gap_names(doc, ~s(#profile-line [data-gap="prerequisite"])) == ["DevOps"]
+      assert gap_names(doc, ~s(#profile-line [data-gap][data-kind="prerequisite"])) == ["DevOps"]
 
       line = doc |> LazyHTML.query("#profile-line") |> LazyHTML.text()
       assert line =~ "Similar to MySQL, which you know"
@@ -145,7 +147,7 @@ defmodule LearningPathWeb.ProfileControllerTest do
 
       depths =
         Enum.map(rows, fn row ->
-          {row |> LazyHTML.query("h2 .truncate") |> LazyHTML.text(),
+          {row |> LazyHTML.query("[data-skill-name]") |> LazyHTML.text(),
            row |> LazyHTML.attribute("data-depth") |> hd()}
         end)
 
@@ -159,7 +161,9 @@ defmodule LearningPathWeb.ProfileControllerTest do
       assert doc |> LazyHTML.query("#start-here") |> Enum.count() == 1
 
       reasons =
-        doc |> LazyHTML.query("#profile-line [data-gap] h2 + p") |> Enum.map(&LazyHTML.text/1)
+        doc
+        |> LazyHTML.query("#profile-line [data-gap] [data-reason]")
+        |> Enum.map(&LazyHTML.text/1)
 
       assert "Needed first for Node.js and TypeScript" in reasons
     end

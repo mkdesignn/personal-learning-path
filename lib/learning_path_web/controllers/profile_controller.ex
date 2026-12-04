@@ -1,6 +1,7 @@
 defmodule LearningPathWeb.ProfileController do
   use LearningPathWeb, :controller
 
+  alias LearningPath.Paths
   alias LearningPath.Profiles
   alias LearningPath.Profiles.Profile
   alias LearningPath.Skills
@@ -34,7 +35,8 @@ defmodule LearningPathWeb.ProfileController do
       known_skills: skills_for(profile.known_skill_ids),
       goal_count: length(skills_for(profile.goal_skill_ids)),
       gaps: gaps,
-      gap_tree: GapAnalysis.tree(gaps)
+      gap_tree: GapAnalysis.tree(gaps),
+      path: Paths.get_path_for_profile(profile)
     )
   end
 

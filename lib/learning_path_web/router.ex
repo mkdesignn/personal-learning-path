@@ -18,7 +18,10 @@ defmodule LearningPathWeb.Router do
     pipe_through :browser
 
     get "/", PageController, :home
-    resources "/profiles", ProfileController, only: [:new, :create, :show]
+
+    resources "/profiles", ProfileController, only: [:new, :create, :show] do
+      resources "/path", PathController, only: [:create, :show], singleton: true
+    end
   end
 
   # Other scopes may use custom stacks.

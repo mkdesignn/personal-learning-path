@@ -31,6 +31,10 @@ defmodule LearningPath.Skills do
   @spec find_skill_by_name(String.t()) :: {:ok, Skill.t()} | :error
   def find_skill_by_name(name), do: Graph.find_by_name(graph(), name)
 
+  @doc "How deep a skill sits in the graph: 0 for a top-level skill like JavaScript."
+  @spec level(Skill.id()) :: non_neg_integer()
+  def level(id), do: graph() |> Graph.ancestors(id) |> length()
+
   @doc "Missing skills for a goal, parents first. See `LearningPath.Skills.GapAnalysis`."
   @spec analyze_gaps(Enumerable.t(Skill.id()), [Skill.id()]) ::
           {:ok, GapAnalysis.t()} | {:error, {:unknown_skill, Skill.id()}}

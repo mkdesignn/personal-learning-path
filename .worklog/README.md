@@ -155,4 +155,16 @@
 - **Commits:** `0138de5`
 - **Looking back:** the first version clipped each row on its own, which left gaps in the line and cut the tops of names. One mask over the whole line fixed both.
 
+
+### D14. A learning path is a saved snapshot of the gaps, with rule-based hours
+- **When:** day 1
+- **Area:** domain logic, data
+- **Context:** the path has to give an order and a size for each step, and tomorrow's progress check needs a list that stays put.
+- **Options considered:** work the path out on every page view; save it as rows; ask the LLM for estimates.
+- **Choice:** `Paths.create_path/1` reads the gap tree top to bottom and saves one `paths` row and its `path_steps` (position, skill, depth, goal, hours, builds on). One path per profile. Hours come from `Paths.Estimate`: 40 for a top-level skill, 25 one level down, 15 deeper, halved for a similar known skill, minus a quarter for a known parent. The page shows the total and the weeks at 10 hours a week, and explains the rule.
+- **Why:** a saved list lets progress be ticked off without the order changing. A plain rule is quick, testable and easy to explain, and the LLM feature can add detail later with this as its fallback. The profile and path pages share `LineComponents`, so both draw the same line.
+- **Agent's role:** the agent proposed the snapshot and the rule, wrote the context, pages and tests, and checked the flow in a browser.
+- **Commits:**
+- **Looking back:**
+
 ## Anything else
