@@ -123,7 +123,8 @@ defmodule LearningPathWeb.ProfileHTML do
   end
 
   @doc """
-  Skills you can add to your goals, as searchable cards with logos. Each card
+  Skills you can add to your goals, folded behind an "Add more skills" button,
+  as searchable cards with logos. Each card
   is a submit button, so one click adds that skill. Search works like the
   skill picker's (see `assets/js/skill_picker.js`), and Enter in the search box
   adds the best match. Without JavaScript the cards still work as buttons.
@@ -135,69 +136,73 @@ defmodule LearningPathWeb.ProfileHTML do
     assigns = assign(assigns, :parent_names, Map.new(Skills.list_skills(), &{&1.id, &1.name}))
 
     ~H"""
-    <.form
-      for={%{}}
-      action={@action}
-      id="add-gap-form"
-      data-keep-scroll
-      class="mt-8 rounded-box border border-dashed border-base-300 p-4"
-    >
-      <div id="add-gap-skill" class="space-y-3" data-skill-picker data-pick-one>
-        <div>
-          <h2 class="text-base font-semibold">Add a skill to learn</h2>
+    <details id="add-gap" class="group/add mt-8">
+      <summary class="btn btn-outline btn-primary btn-sm list-none [&::-webkit-details-marker]:hidden">
+        <.icon name="hero-plus-micro" class="size-4 transition-transform group-open/add:rotate-45" />
+        <span class="group-open/add:hidden">Add more skills</span>
+        <span class="hidden group-open/add:inline">Close</span>
+      </summary>
+      <.form
+        for={%{}}
+        action={@action}
+        id="add-gap-form"
+        data-keep-scroll
+        class="mt-3 rounded-box border border-dashed border-base-300 p-4"
+      >
+        <div id="add-gap-skill" class="space-y-3" data-skill-picker data-pick-one>
           <p class="text-sm text-base-content/60">
             Click a skill to add it. It joins your goals, with anything it builds on that you are missing.
           </p>
-        </div>
 
-        <label class="input w-full">
-          <.icon name="hero-magnifying-glass" class="size-4 opacity-60" />
-          <input
-            type="search"
-            id="add-gap-search"
-            placeholder="Search, for example k8s, rust or graphql"
-            autocomplete="off"
-            aria-label="Search skills to add"
-            data-skill-search
-          />
-        </label>
+          <label class="input w-full">
+            <.icon name="hero-magnifying-glass" class="size-4 opacity-60" />
+            <input
+              type="search"
+              id="add-gap-search"
+              placeholder="Search, for example k8s, rust or graphql"
+              autocomplete="off"
+              aria-label="Search skills to add"
+              data-skill-search
+            />
+          </label>
 
-        <div
-          class="max-h-72 overflow-y-auto rounded-box border border-base-300 p-2.5"
-          data-skill-scroll
-        >
-          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <button
-              :for={skill <- @skills}
-              type="submit"
-              name="skill_id"
-              value={skill.id}
-              id={"add-skill-#{skill.id}"}
-              aria-label={"Add #{skill.name}"}
-              data-skill-card
-              data-terms={Enum.join(SkillSearch.terms(skill.name), "|")}
-              data-parent={@parent_names[skill.parent_id]}
-              class="group flex cursor-pointer items-center gap-3 rounded-xl border border-base-300 bg-base-100 px-3 py-2.5 text-left transition-colors duration-150 hover:border-primary/50 hover:bg-primary/5 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
-            >
-              <.skill_icon name={skill.name} />
-              <span class="min-w-0 flex-1">
-                <span class="block truncate font-medium">{skill.name}</span>
-                <span :if={skill.parent_id} class="block truncate text-xs text-base-content/60">
-                  builds on {@parent_names[skill.parent_id]}
+          <div
+            class="max-h-72 overflow-y-auto rounded-box border border-base-300 p-2.5"
+            data-skill-scroll
+          >
+            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <button
+                :for={skill <- @skills}
+                type="submit"
+                name="skill_id"
+                value={skill.id}
+                id={"add-skill-#{skill.id}"}
+                aria-label={"Add #{skill.name}"}
+                data-skill-card
+                data-terms={Enum.join(SkillSearch.terms(skill.name), "|")}
+                data-parent={@parent_names[skill.parent_id]}
+                class="group flex cursor-pointer items-center gap-3 rounded-xl border border-base-300 bg-base-100 px-3 py-2.5 text-left transition-colors duration-150 hover:border-primary/50 hover:bg-primary/5 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none"
+              >
+                <.skill_icon name={skill.name} />
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate font-medium">{skill.name}</span>
+                  <span :if={skill.parent_id} class="block truncate text-xs text-base-content/60">
+                    builds on {@parent_names[skill.parent_id]}
+                  </span>
                 </span>
-              </span>
-              <.icon
-                name="hero-plus-circle"
-                class="size-5 shrink-0 text-primary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-              />
-            </button>
+                <.icon
+                  name="hero-plus-circle"
+                  class="size-5 shrink-0 text-primary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                />
+              </button>
+            </div>
+            <p data-skill-empty hidden class="py-6 text-center text-sm text-base-content/60">
+              No skills match your search.
+            </p>
           </div>
-          <p data-skill-empty hidden class="py-6 text-center text-sm text-base-content/60">
-            No skills match your search.
-          </p>
         </div>
-      </div>
-    </.form>
+      </.form>
+    </details>
     """
   end
 

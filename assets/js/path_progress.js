@@ -5,7 +5,8 @@
 // stops on the line above the form, which pushes everything down. So before
 // the post we note where the form you used sits on screen, and where the other
 // elements with an id on screen sit. After the reload the first of them that
-// still exists is put back at the same spot, so nothing moves under you. Then
+// still exists is put back at the same spot, so nothing moves under you.
+// Folded sections that were open are opened again first. Then
 // the path page glides to the step to work on next, or to the study plan that
 // was just written.
 //
@@ -21,9 +22,14 @@ const placesOnScreen = form => {
     const {top, height} = el.getBoundingClientRect()
     return height > 0 && top >= 0 && top <= window.innerHeight
   })
-  const anchors = [form, ...onScreen].filter(el => el.id)
+  // The form's own parents with an id come next: if the form is folded away
+  // after the reload, its box still marks the place.
+  const parents = []
+  for (let el = form.parentElement; el && el !== document.body; el = el.parentElement) parents.push(el)
+  const anchors = [form, ...parents, ...onScreen].filter(el => el.id)
   return {
     y: window.scrollY,
+    open: Array.from(document.querySelectorAll("main details[open][id]"), el => el.id),
     anchors: anchors.slice(0, 40).map(el => [el.id, el.getBoundingClientRect().top]),
   }
 }
@@ -35,9 +41,16 @@ const putBack = saved => {
   } catch {
     return
   }
+  // Open again what was open, like the list of skills to add, so the page has
+  // the same shape and you can go on where you were.
+  for (const id of place.open || []) {
+    const el = document.getElementById(id)
+    if (el) el.open = true
+  }
   for (const [id, top] of place.anchors || []) {
     const el = document.getElementById(id)
-    if (!el) continue
+    // Folded away (inside a closed <details>): it has no place on screen.
+    if (!el || el.getClientRects().length === 0) continue
     window.scrollTo({top: window.scrollY + el.getBoundingClientRect().top - top, behavior: "instant"})
     return
   }

@@ -171,6 +171,12 @@ export const initSkillPickers = () => {
     })
     picker.addEventListener("change", () => updateCount(picker))
 
+    // Folded behind a button: put the cursor in the search box on opening.
+    const folder = picker.closest("details")
+    folder?.addEventListener("toggle", () => {
+      if (folder.open) search.focus({preventScroll: true})
+    })
+
     const source = picker.dataset.excludes && document.getElementById(picker.dataset.excludes)
     if (source) {
       source.addEventListener("change", () => excludeKnown(picker, source))
