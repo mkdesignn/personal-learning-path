@@ -147,6 +147,20 @@
 - **Choice:** hide them and refuse it on the server. Ticking a known skill hides and unticks it in the goal list. The changeset refuses a goal that is also in the known list, so the rule holds without JavaScript. Only skills you ticked count. A parent you know through a child (SQL through MySQL) can still be picked, and gap analysis shows it as covered.
 - **Why:** the screen stops the mistake early, and the server is the one place the rule can't be skipped. Hiding implied parents too would surprise people, since they never ticked SQL.
 - **Agent's role:** I spotted the problem while using the form. The agent wrote the rule, the script and the tests, and checked it in a real browser.
+- **Commits:** `8c5abd4`
+- **Looking back:**
+
+---
+
+### D11. A transit map look, and notifications that close on their own
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** the pages still used the Phoenix starter theme, and the profile page was a plain list. Notifications stayed until clicked, and their close button needs LiveView, which this app doesn't use.
+- **Options considered:** keep the starter theme and adjust colours; a generic dashboard look; a look taken from the product itself.
+- **Choice:** a transit map. Skills are stations on a line: grey for what you know, a yellow "you are here", green rings for goals and a bigger ring for the last one. One green, navy text, white background, and Overpass (a signage typeface) stored in `priv/static/fonts` with its OFL license. The profile and home pages draw that line. Notifications get a timer bar: they close after 4 seconds (7 for errors), hovering pauses them, and the x closes them at once.
+- **Why:** a learning path is a route, so the picture explains the product without words, and the path page can add stops to the same line. The timer bar's CSS animation drives the close, so pausing on hover needs no extra code.
+- **Agent's role:** I asked for a better theme and a timer. The agent proposed the transit idea, built it, and checked light mode, dark mode and the timer in a real browser.
 - **Commits:**
 - **Looking back:**
 

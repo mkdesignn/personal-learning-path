@@ -1,38 +1,43 @@
 <Layouts.app flash={@flash}>
-  <section class="py-6 sm:py-10">
-    <p class="text-sm font-medium text-primary">Personal Learning Path</p>
-    <h1 class="mt-2 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">
+  <section class="py-8 sm:py-14">
+    <h1 class="max-w-3xl text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl">
       Know what to learn next, and in what order.
     </h1>
-    <p class="mt-4 max-w-2xl text-base-content/70">
+    <p class="mt-5 max-w-xl text-lg text-base-content/70">
       Tell us the skills you have and the ones you want. You get the gaps between them
       and a step-by-step path that builds on what you already know.
     </p>
-    <.link
-      href={~p"/profiles/new"}
-      id="start-profile"
-      class="btn btn-primary mt-6 transition hover:-translate-y-0.5"
-    >
-      Create your profile <.icon name="hero-arrow-right" class="size-4" />
+    <.link href={~p"/profiles/new"} id="start-profile" class="btn btn-primary btn-lg mt-8">
+      Create your profile
     </.link>
   </section>
 
-  <ol class="grid gap-3 sm:grid-cols-3">
+  <%!-- The three steps as stations on one line, the same picture as the profile page. --%>
+  <ol class="grid gap-8 pt-2 sm:grid-cols-3 sm:gap-6">
     <li
       :for={
-        {icon, title, text} <- [
-          {"hero-user-circle", "1. Your skills",
-           "Pick what you know and what you want to learn."},
-          {"hero-magnifying-glass-circle", "2. Your gaps",
-           "See what is missing, and what each skill builds on."},
-          {"hero-map", "3. Your path", "Follow the steps in order and track your progress."}
+        {title, text, last?} <- [
+          {"Your skills", "Pick what you know and what you want to learn.", false},
+          {"Your gaps", "See what is missing, and what each skill builds on.", false},
+          {"Your path", "Follow the steps in order and track your progress.", true}
         ]
       }
-      class="rounded-xl border border-base-300 bg-base-100 p-4"
+      class="relative"
     >
-      <.icon name={icon} class="size-6 text-primary" />
-      <h2 class="mt-2 font-semibold">{title}</h2>
-      <p class="mt-1 text-sm text-base-content/70">{text}</p>
+      <%!-- Each segment runs from this station to the next one, across the gap. --%>
+      <span
+        :if={!last?}
+        aria-hidden="true"
+        class="absolute top-3 left-3.5 hidden h-1 w-[calc(100%+1.5rem)] bg-primary sm:block"
+      />
+      <span class="relative z-10 flex h-7 w-7 items-center justify-center" aria-hidden="true">
+        <span class={[
+          "block rounded-full border-primary bg-base-100",
+          if(last?, do: "size-7 border-[7px]", else: "size-5 border-[5px]")
+        ]} />
+      </span>
+      <h2 class="mt-4 text-lg font-semibold">{title}</h2>
+      <p class="mt-1 text-base-content/70">{text}</p>
     </li>
   </ol>
 </Layouts.app>

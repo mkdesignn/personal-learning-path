@@ -43,7 +43,7 @@ defmodule LearningPathWeb.ProfileControllerTest do
       |> LazyHTML.from_document()
 
     assert doc |> LazyHTML.query("#known-skills") |> LazyHTML.text() =~ "MySQL"
-    assert doc |> LazyHTML.query("#goal-skills") |> LazyHTML.text() =~ "PostgreSQL"
+    assert doc |> LazyHTML.query("#profile-line [data-goal]") |> LazyHTML.text() =~ "PostgreSQL"
   end
 
   test "POST /profiles with no goal shows the error and keeps the choices", %{conn: conn} do

@@ -60,26 +60,51 @@ defmodule LearningPathWeb.CoreComponents do
     <div
       :if={msg = render_slot(@inner_block) || Phoenix.Flash.get(@flash, @kind)}
       id={@id}
-      phx-click={JS.push("lv:clear-flash", value: %{key: @kind}) |> hide("##{@id}")}
-      role="alert"
-      class="toast toast-top toast-end z-50"
+      role={if @kind == :error, do: "alert", else: "status"}
+      data-flash
+      data-flash-kind={@kind}
+      class="fixed top-[4.5rem] right-4 z-50 w-[calc(100%-2rem)] max-w-sm transition duration-300"
       {@rest}
     >
-      <div class={[
-        "alert w-80 sm:w-96 max-w-80 sm:max-w-96 text-wrap",
-        @kind == :info && "alert-info",
-        @kind == :error && "alert-error"
-      ]}>
-        <.icon :if={@kind == :info} name="hero-information-circle" class="size-5 shrink-0" />
-        <.icon :if={@kind == :error} name="hero-exclamation-circle" class="size-5 shrink-0" />
-        <div>
-          <p :if={@title} class="font-semibold">{@title}</p>
-          <p>{msg}</p>
+      <div class="group relative overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-lg">
+        <div class={[
+          "absolute inset-y-0 left-0 w-1.5",
+          @kind == :info && "bg-primary",
+          @kind == :error && "bg-error"
+        ]} />
+        <div class="flex items-start gap-3 py-3 pr-3 pl-5">
+          <.icon
+            :if={@kind == :info}
+            name="hero-check-circle-solid"
+            class="mt-0.5 size-5 shrink-0 text-primary"
+          />
+          <.icon
+            :if={@kind == :error}
+            name="hero-exclamation-circle-solid"
+            class="mt-0.5 size-5 shrink-0 text-error"
+          />
+          <div class="min-w-0 flex-1 text-sm">
+            <p :if={@title} class="font-semibold">{@title}</p>
+            <p>{msg}</p>
+          </div>
+          <button
+            type="button"
+            data-flash-close
+            class="-m-1 cursor-pointer rounded p-1 opacity-50 hover:opacity-90 focus-visible:opacity-90"
+            aria-label="Close"
+          >
+            <.icon name="hero-x-mark" class="size-4" />
+          </button>
         </div>
-        <div class="flex-1" />
-        <button type="button" class="group self-start cursor-pointer" aria-label="close">
-          <.icon name="hero-x-mark" class="size-5 opacity-40 group-hover:opacity-70" />
-        </button>
+        <%!-- Runs out before the message closes. Hover pauses it (see assets/js/flash.js). --%>
+        <div
+          data-flash-timer
+          class={[
+            "h-0.5 origin-left group-hover:[animation-play-state:paused]",
+            @kind == :info && "bg-primary/60 animate-[flash-timer_4s_linear_forwards]",
+            @kind == :error && "bg-error/60 animate-[flash-timer_7s_linear_forwards]"
+          ]}
+        />
       </div>
     </div>
     """

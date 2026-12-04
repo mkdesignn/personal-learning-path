@@ -35,13 +35,11 @@ defmodule LearningPathWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <header class="border-b border-base-300 bg-base-100/80 backdrop-blur">
+    <header class="border-b border-base-300 bg-base-100">
       <nav class="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <.link href={~p"/"} id="home-link" class="group flex items-center gap-2.5">
-          <span class="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-content transition group-hover:scale-105">
-            <.icon name="hero-map" class="size-5" />
-          </span>
-          <span class="font-semibold tracking-tight">Learning Path</span>
+          <.route_mark class="h-6 w-10" />
+          <span class="text-lg font-bold tracking-tight">Learning Path</span>
         </.link>
         <div class="flex items-center gap-2">
           <.link href={~p"/profiles/new"} id="nav-new-profile" class="btn btn-ghost btn-sm">
@@ -145,6 +143,19 @@ defmodule LearningPathWeb.Layouts do
         <.icon name="hero-moon-micro" class="size-4 opacity-75 hover:opacity-100" />
       </button>
     </div>
+    """
+  end
+
+  @doc "The logo: a short line from a passed station to a goal station."
+  attr :class, :any, default: nil
+
+  def route_mark(assigns) do
+    ~H"""
+    <svg viewBox="0 0 40 24" class={@class} aria-hidden="true">
+      <path d="M6 12 H34" class="stroke-primary" stroke-width="4" stroke-linecap="round" />
+      <circle cx="6" cy="12" r="5" class="fill-primary" />
+      <circle cx="34" cy="12" r="5" class="fill-base-100 stroke-primary" stroke-width="3" />
+    </svg>
     """
   end
 end

@@ -76,8 +76,8 @@ defmodule LearningPathWeb.ProfileHTML do
                 # it, the 200 hidden inputs sit outside the scroll box and stretch the page.
                 "group relative flex items-center gap-3 rounded-xl border border-base-300",
                 "bg-base-100 px-3 py-2.5",
-                "cursor-pointer transition duration-150 hover:-translate-y-0.5 hover:shadow-sm",
-                "hover:border-primary/40 has-checked:border-primary has-checked:bg-primary/5",
+                "cursor-pointer transition-colors duration-150 hover:border-primary/50",
+                "has-checked:border-primary has-checked:bg-primary/5",
                 "has-focus-visible:ring-2 has-focus-visible:ring-primary/50"
               ]
             }
@@ -118,19 +118,73 @@ defmodule LearningPathWeb.ProfileHTML do
 
   @doc "A skill's logo on a light tile, or a hero icon when it has no logo."
   attr :name, :string, required: true
+  attr :size, :atom, default: :md, values: [:sm, :md]
 
   def skill_icon(assigns) do
     assigns = assign(assigns, :icon, SkillIcons.for_name(assigns.name))
 
     ~H"""
-    <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white ring-1 ring-base-300">
+    <span class={[
+      "flex shrink-0 items-center justify-center bg-white ring-1 ring-base-300",
+      @size == :md && "size-9 rounded-lg",
+      @size == :sm && "size-6 rounded-full"
+    ]}>
       <%= case @icon do %>
         <% {:logo, file} -> %>
-          <img src={~p"/images/skills/#{file}"} alt="" class="size-5" loading="lazy" />
+          <img
+            src={~p"/images/skills/#{file}"}
+            alt=""
+            class={if(@size == :md, do: "size-5", else: "size-3.5")}
+            loading="lazy"
+          />
         <% {:hero, hero} -> %>
-          <.icon name={hero} class="size-5 text-neutral-600" />
+          <.icon
+            name={hero}
+            class={["text-slate-600", if(@size == :md, do: "size-5", else: "size-3.5")]}
+          />
       <% end %>
     </span>
     """
   end
+
+  @doc """
+  One stop on the profile line: the rail with its marker on the left, content on the right.
+  `kind` sets the marker: a passed stop, "you are here", a goal, or the last goal.
+  """
+  attr :kind, :atom, required: true, values: [:passed, :here, :goal, :terminus]
+  attr :first, :boolean, default: false
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def stop(assigns) do
+    ~H"""
+    <li class="relative grid grid-cols-[2rem_1fr] gap-x-4" {@rest}>
+      <span
+        aria-hidden="true"
+        class={[
+          "absolute left-4 w-1 -translate-x-1/2",
+          if(@first, do: "top-3", else: "top-0"),
+          if(@kind == :terminus, do: "h-3", else: "bottom-0"),
+          if(@kind == :passed, do: "bg-base-content/20", else: "bg-primary")
+        ]}
+      />
+      <span class="relative z-10 flex h-6 items-center justify-center" aria-hidden="true">
+        <span class={[
+          "block rounded-full",
+          @kind == :passed && "size-3.5 bg-base-content/40",
+          @kind == :here && "size-5 bg-secondary ring-4 ring-secondary/30",
+          @kind == :goal && "size-4 border-4 border-primary bg-base-100",
+          @kind == :terminus && "size-6 border-[6px] border-primary bg-base-100"
+        ]} />
+      </span>
+      <div class={["min-w-0", @kind != :terminus && "pb-8"]}>
+        {render_slot(@inner_block)}
+      </div>
+    </li>
+    """
+  end
+
+  @doc false
+  def count(1, singular, _plural), do: "1 #{singular}"
+  def count(n, _singular, plural), do: "#{n} #{plural}"
 end
