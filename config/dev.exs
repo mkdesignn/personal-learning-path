@@ -19,7 +19,9 @@ config :learning_path, LearningPathWeb.Endpoint,
   http: [ip: {127, 0, 0, 1}],
   check_origin: false,
   code_reloader: true,
-  debug_errors: true,
+  # Show the app's own error pages, as people running it locally see them.
+  # The full error still prints in the server console.
+  debug_errors: false,
   secret_key_base: :crypto.strong_rand_bytes(48) |> Base.encode64(),
   watchers: [
     esbuild: {Esbuild, :install_and_run, [:learning_path, ~w(--sourcemap=inline --watch)]},

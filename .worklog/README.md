@@ -175,12 +175,21 @@
 - **Looking back:**
 
 ### D19. LLM calls behind a behaviour, with Gemini as the one provider
-- **When:** day 1. **Area:** architecture, agent feature. **Commits:**
+- **When:** day 1. **Area:** architecture, agent feature. **Commits:** `27e66cb`
 - **Context:** I asked if the app works with AIs other than Gemini. It did not: the study plan code called the Gemini client directly, and the time limit lived inside that client.
 - **Options considered:** keep one Gemini module; add Claude and OpenAI clients now; a `LearningPath.LLM` behaviour with Gemini as its only provider.
 - **Choice:** `LearningPath.LLM` does the key check, the 12 second limit under the `Task.Supervisor`, crash handling and logging, the same for every provider. A provider implements `request/4` and `name/0`. `LearningPath.LLM.Gemini` keeps only the HTTP call, retries and decoding, and pages name the provider through `LLM.name/0`. The same commit moves copied skill lookups and name joining into `LearningPath.Skills`.
 - **Why:** the failure rules the judges test are written once, so a new provider can't skip them. Adding one is a module and a config line. I did not add a second provider: the brief needs one LLM, and each provider needs its own failure tests.
 - **Agent's role:** the agent showed what was tied to Gemini, proposed the behaviour, and wrote it with tests that use a fake provider. It also found the copied helpers.
+- **Looking back:**
+
+### D20. Friendly error pages, and an expired form goes back instead of crashing
+- **When:** day 1. **Area:** interface, security. **Commits:**
+- **Context:** a form sent after a server restart showed Phoenix's `InvalidCSRFTokenError` page. In dev the session secret is new on every start, so this happens often. The 404 and 500 pages were plain text.
+- **Options considered:** keep the error page; turn off the CSRF check; catch the error, change nothing, and go back to the form's page with a message.
+- **Choice:** the browser pipeline rescues `InvalidCSRFTokenError`, says "This page had expired, so nothing was changed" and goes back to the page in the Referer, only if it is on this site, else to `/`. 404 and 500 get pages in the app's style, and dev shows them too (`debug_errors: false`); the full error still prints in the console.
+- **Why:** the CSRF check stays on, so nothing is saved without a valid token, and the user only clicks again on a fresh page. Checking the host keeps the redirect from sending people to another site.
+- **Agent's role:** I reported the crash page. The agent found the cause, wrote the rescue, the pages and 5 tests, and checked a stale form, the retry and both themes in a browser.
 - **Looking back:**
 
 ## Anything else
