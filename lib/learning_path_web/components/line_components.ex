@@ -71,36 +71,42 @@ defmodule LearningPathWeb.LineComponents do
   end
 
   @doc """
-  A stop before the skills to learn: a passed stop (grey) or "you are here" (yellow).
-  The rail is grey up to "you are here" and green after it. `first` and `last`
-  end the rail at the marker.
+  A stop before the skills to learn: a passed stop (green, ground you have) or
+  "you are here" (yellow). The rail into it is green, as it is reached. The rail
+  out of it takes the colour of what comes next: `down` is `:done` (green) or
+  `:todo` (grey), by default green after a passed stop and grey after "you are
+  here". `first` and `last` end the rail at the marker.
   """
   attr :kind, :atom, required: true, values: [:passed, :here]
+  attr :down, :atom, default: nil, values: [nil, :done, :todo]
   attr :first, :boolean, default: false
   attr :last, :boolean, default: false
   attr :rest, :global
   slot :inner_block, required: true
 
   def stop(assigns) do
+    assigns =
+      assign(assigns, :down, assigns.down || if(assigns.kind == :passed, do: :done, else: :todo))
+
     ~H"""
     <li class="relative grid grid-cols-[2rem_1fr] gap-x-4" {@rest}>
       <span
         :if={!@first}
         aria-hidden="true"
-        class="absolute top-0 left-4 h-3 w-1 -translate-x-1/2 bg-(--passed-line)"
+        class="absolute top-0 left-4 h-3 w-1 -translate-x-1/2 bg-primary"
       />
       <span
         :if={!@last}
         aria-hidden="true"
         class={[
           "absolute top-3 bottom-0 left-4 w-1 -translate-x-1/2",
-          if(@kind == :passed, do: "bg-(--passed-line)", else: "bg-primary")
+          rail_color(@down)
         ]}
       />
       <span class="relative z-10 flex h-6 items-center justify-center" aria-hidden="true">
         <span class={[
           "block rounded-full",
-          @kind == :passed && "size-3.5 bg-(--passed-stop)",
+          @kind == :passed && "size-3.5 bg-primary",
           @kind == :here && "size-5 bg-secondary ring-4 ring-secondary/30"
         ]} />
       </span>
@@ -126,7 +132,7 @@ defmodule LearningPathWeb.LineComponents do
     line on to the row's first child or the next root (nil when the line ends).
 
   Each piece of line takes the status of the stop it leads to, so the line is
-  grey where it leads to a done step and green where it leads to one still to do.
+  green where it leads to a done step and grey where it leads to one still to do.
   """
   def line_rows(nodes) do
     nodes
@@ -184,16 +190,16 @@ defmodule LearningPathWeb.LineComponents do
   end
 
   @doc false
-  def rail_color(:done), do: "bg-(--passed-line)"
-  def rail_color(_status), do: "bg-primary"
+  def rail_color(:done), do: "bg-primary"
+  def rail_color(_status), do: "bg-(--todo-line)"
 
   @doc """
   One skill on the line, drawn from the columns `line_rows/1` worked out.
 
-  `status` sets the marker and colours: `:todo` and `:locked` are green rings
-  (locked dims the name and hints, not the actions), `:next` is a pulsing yellow ring where you are now, and
-  `:done` is a grey stop with a check, like the ground already covered above
-  "you are here". `badge` is a short label next to the name, like "Start here".
+  `status` sets the marker and colours: `:todo` and `:locked` are grey rings
+  (locked dims the name and hints, not the actions), `:next` is a pulsing
+  yellow ring where you are now, and `:done` is a green stop with a check, like
+  the progress bar: green is what you have, grey what is left. `badge` is a short label next to the name, like "Start here".
   """
   attr :row, :map, required: true
   attr :last, :boolean, default: false
@@ -206,7 +212,7 @@ defmodule LearningPathWeb.LineComponents do
     assigns =
       assign(assigns,
         rail: rail_color(assigns.status),
-        corner: if(assigns.status == :done, do: "border-(--passed-line)", else: "border-primary")
+        corner: if(assigns.status == :done, do: "border-primary", else: "border-(--todo-line)")
       )
 
     ~H"""
@@ -255,7 +261,7 @@ defmodule LearningPathWeb.LineComponents do
           />
           <%= case @status do %>
             <% :done -> %>
-              <span class="relative flex size-5 items-center justify-center rounded-full bg-(--passed-stop) text-white">
+              <span class="relative flex size-5 items-center justify-center rounded-full bg-primary text-primary-content">
                 <.icon name="hero-check-micro" class="size-3.5" />
               </span>
             <% :next -> %>
@@ -265,7 +271,7 @@ defmodule LearningPathWeb.LineComponents do
               ]} />
             <% _ -> %>
               <span class={[
-                "relative block rounded-full border-primary bg-base-100",
+                "relative block rounded-full border-(--todo-stop) bg-base-100",
                 if(@row.goal?, do: "size-5 border-[5px]", else: "size-3.5 border-[3px]")
               ]} />
           <% end %>
@@ -278,10 +284,7 @@ defmodule LearningPathWeb.LineComponents do
           <.skill_icon name={@row.skill.name} />
           <div class="min-w-0 flex-1">
             <h2 class="flex items-center gap-2 text-lg font-semibold">
-              <span
-                class={["truncate", @status == :done && "text-base-content/60"]}
-                data-skill-name
-              >
+              <span class="truncate" data-skill-name>
                 {@row.skill.name}
               </span>
               <span

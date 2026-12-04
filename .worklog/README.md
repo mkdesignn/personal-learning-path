@@ -98,7 +98,7 @@
 - **Choice:** a transit map. Skills are stations on a line: grey for what you know, a yellow "you are here", green rings for goals and a bigger ring for the last one. One green, navy text, white background, and Overpass (a signage typeface) stored in `priv/static/fonts` with its OFL license. The profile and home pages draw that line. Notifications get a timer bar: they close after 4 seconds (7 for errors), hovering pauses them, and the x closes them at once.
 - **Why:** a learning path is a route, so the picture explains the product without words, and the path page can add stops to the same line. The timer bar's CSS animation drives the close, so pausing on hover needs no extra code.
 - **Agent's role:** I asked for a better theme and a timer. The agent proposed the transit idea, built it, and checked light mode, dark mode and the timer in a real browser.
-- **Looking back:**
+- **Looking back:** grey for done steps fought the progress bar, which fills green as you finish, so the colours were swapped: green is what you have (known skills, done steps), grey what is left. The transit look stays.
 
 ### D12. Gap analysis shown as stops on the profile line
 - **When:** day 1. **Area:** domain logic, interface. **Commits:** `3e3ebef`

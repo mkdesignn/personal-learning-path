@@ -91,22 +91,24 @@
   --noise: 0;
 }
 
-/* Solid greys for ground already covered on the line. They must not be see-through,
-   or the line behind a grey station shows through it. */
+/* Solid greys for the part of the line still to learn: done is green, like
+   the progress bar, and grey is what is left. They must not be see-through,
+   or the line behind a grey station shows through it. The dark theme uses a
+   lighter grey, as most of a new line is grey and must still be seen. */
 :root, [data-theme=light] {
-  --passed-stop: #9ba3b0;
-  --passed-line: #d5dae2;
+  --todo-stop: #9ba3b0;
+  --todo-line: #d5dae2;
 }
 
 [data-theme=dark] {
-  --passed-stop: #6b7487;
-  --passed-line: #343e52;
+  --todo-stop: #7c8699;
+  --todo-line: #465166;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme=light]) {
-    --passed-stop: #6b7487;
-    --passed-line: #343e52;
+    --todo-stop: #7c8699;
+    --todo-line: #465166;
   }
 }
 

@@ -95,7 +95,11 @@
       data-animate={@animate?}
       style={"--draw-time: #{300 + 140 * (length(@nodes) + 1)}ms"}
     >
-      <.stop kind={if @progress.done_steps == 0, do: :here, else: :passed} first>
+      <.stop
+        kind={if @progress.done_steps == 0, do: :here, else: :passed}
+        down={if match?([%{status: :done} | _], @nodes), do: :done, else: :todo}
+        first
+      >
         <h2 class="font-semibold leading-6">
           {if @progress.done_steps == 0, do: "You are here", else: "Where you started"}
         </h2>
