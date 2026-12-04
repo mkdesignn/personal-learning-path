@@ -239,9 +239,37 @@ defmodule LearningPath.PathsTest do
       assert change["added"] == [id("TypeScript")]
       assert change["removed"] == []
       assert change["kept_done"] == 1
-      assert path.last_change == change
+      assert path.changes == [change]
       assert %{done_steps: 1, next_step: %{skill_id: next}} = Paths.progress(path)
       assert next == id("Node.js")
+      # TypeScript comes after Node.js, so the next step did not move.
+      assert change["next_before"] == id("Node.js")
+      assert change["next_after"] == id("Node.js")
+    end
+
+    test "a change that moves the next step says so", %{profile: profile} do
+      # Node.js is next. Knowing it makes Express.js the next step.
+      {:ok, profile, :marked_known} = Profiles.remove_gap(profile, id("Node.js"))
+
+      assert {:ok, _path, change} = Paths.sync_path(profile)
+      assert {change["next_before"], change["next_after"]} == {id("Node.js"), id("Express.js")}
+
+      assert LearningPathWeb.PathHTML.change_text(change) =~ "Up next is now Express.js."
+    end
+
+    test "the last few changes are kept, newest first", %{profile: profile} do
+      goals = ["TypeScript", "PostgreSQL", "Docker", "GraphQL", "Redis", "Kubernetes"]
+
+      path =
+        Enum.reduce(goals, profile, fn goal, profile ->
+          {:ok, profile} = Profiles.add_goal_skill(profile, id(goal))
+          {:ok, _path, _change} = Paths.sync_path(profile)
+          profile
+        end)
+        |> Paths.get_path_for_profile()
+
+      assert length(path.changes) == LearningPath.Paths.Path.changes_kept()
+      assert id("Kubernetes") in hd(path.changes)["added"]
     end
 
     test "a removed goal drops its steps", %{profile: profile} do
@@ -269,9 +297,9 @@ defmodule LearningPath.PathsTest do
       assert Enum.find(path.steps, &(&1.skill_id == id("Node.js"))).study_plan == plan
     end
 
-    test "no change in skills leaves last_change alone", %{profile: profile} do
+    test "no change in skills records no change", %{profile: profile} do
       assert {:ok, path, nil} = Paths.sync_path(profile)
-      assert path.last_change == nil
+      assert path.changes == []
     end
 
     test "nothing left to learn removes the path", %{profile: profile} do

@@ -72,7 +72,7 @@ defmodule LearningPathWeb.GapControllerTest do
     conn = delete(conn, ~p"/profiles/#{profile}/gaps/#{id("Node.js")}")
 
     assert Phoenix.Flash.get(conn.assigns.flash, :info) ==
-             "Node.js moved to the skills you know. Your path changed. Removed JavaScript and Node.js."
+             "Node.js moved to the skills you know. Your path changed. Removed JavaScript and Node.js. Up next is now Express.js."
 
     assert id("Node.js") in Profiles.get_profile!(profile.id).known_skill_ids
   end

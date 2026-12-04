@@ -21,13 +21,14 @@ defmodule LearningPathWeb.PathHTML do
 
   @doc ~S"""
   What changed on a path, in words: "Added TypeScript. Removed Node.js and
-  Express.js. 1 done step kept."
+  Express.js. 1 done step kept. Up next is now TypeScript."
   """
-  def change_text(%{"added" => added, "removed" => removed, "kept_done" => kept}) do
+  def change_text(%{"added" => added, "removed" => removed, "kept_done" => kept} = change) do
     [
       added != [] && "Added #{skill_names(added)}.",
       removed != [] && "Removed #{skill_names(removed)}.",
-      kept > 0 && "#{count(kept, "done step", "done steps")} kept."
+      kept > 0 && "#{count(kept, "done step", "done steps")} kept.",
+      next_text(change)
     ]
     |> Enum.filter(&is_binary/1)
     |> Enum.join(" ")
@@ -39,6 +40,22 @@ defmodule LearningPathWeb.PathHTML do
       |> LearningPath.Skills.fetch_skills()
       |> Enum.map(& &1.name)
       |> LearningPath.Skills.join_names()
+
+  # Only when the step to work on moved. Changes saved before this was
+  # recorded have no "next_after".
+  defp next_text(%{"next_before" => before, "next_after" => next})
+       when not is_nil(next) and next != before,
+       do: "Up next is now #{LearningPath.Skills.name(next)}."
+
+  defp next_text(_change), do: nil
+
+  @doc "The day of a change, like \"4 Dec\"."
+  def change_day(%{"at" => at}) do
+    case DateTime.from_iso8601(at) do
+      {:ok, at, _} -> "#{at.day} #{Calendar.strftime(at, "%b")}"
+      _ -> "Earlier"
+    end
+  end
 
   @doc "When a path last changed, like \"on 4 Dec\"."
   def change_date(%{"at" => at}) do

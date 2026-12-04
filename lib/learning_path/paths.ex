@@ -111,7 +111,7 @@ defmodule LearningPath.Paths do
   The steps are worked out again from the profile. A step whose skill was on
   the old path keeps its done state and study plan; new skills come in as new
   steps, and skills no longer needed drop out. What changed is saved on the
-  path as `last_change`, when skills were added or removed.
+  path's `changes`, when skills were added or removed.
 
   Returns `{:ok, nil, nil}` when the profile has no path, and
   `{:ok, nil, change}` when nothing is left to learn, so the path is removed.
@@ -136,10 +136,15 @@ defmodule LearningPath.Paths do
         step |> Map.merge(carried) |> Map.put(:path_id, path.id)
       end)
 
+    next_before = progress(path).next_step
+    next_after = Enum.find(steps, &is_nil(&1[:completed_at]))
+
     change = %{
       "added" => Enum.reject(new_ids, &Map.has_key?(old, &1)),
       "removed" => path.steps |> Enum.map(& &1.skill_id) |> Enum.reject(&(&1 in new_ids)),
       "kept_done" => Enum.count(steps, &(&1[:completed_at] != nil)),
+      "next_before" => next_before && next_before.skill_id,
+      "next_after" => next_after && next_after.skill_id,
       "at" => DateTime.utc_now(:second) |> DateTime.to_iso8601()
     }
 
@@ -157,7 +162,11 @@ defmodule LearningPath.Paths do
           :path,
           Ecto.Changeset.change(path,
             total_hours: steps |> Enum.map(& &1.hours) |> Enum.sum(),
-            last_change: if(changed?, do: change, else: path.last_change)
+            changes:
+              if(changed?,
+                do: Enum.take([change | path.changes || []], Path.changes_kept()),
+                else: path.changes
+              )
           )
         )
       end

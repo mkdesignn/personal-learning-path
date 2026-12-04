@@ -172,7 +172,7 @@
 - **Choice:** adding a skill makes it a goal, with its missing parents. Removing a goal drops it; removing a skill needed on the way moves it to your known skills, since the goals still need it. Edit profile and every gap change rebuild the path in one transaction, keep done steps and plans by skill, and save what changed on the path. The path page shows it. A Profiles page lists every stored user.
 - **Why:** a step is identified by its skill, so carrying over by skill keeps progress through any change. "I know this already" is the honest meaning of removing a needed skill, and the graph stays consistent.
 - **Agent's role:** I pointed at the brief's lines on adding, removing and path changes. The agent wrote the rebuild, the gap rules, the pages and 21 tests, and caught a crash when a cleared field was trimmed, plus the line redrawing after a gap change.
-- **Looking back:**
+- **Looking back:** one change was not enough to show "what happens if the path changes": the box now says when "Up next" moved, and the path keeps its last 5 changes (`changes` replaced `last_change`).
 
 ### D19. LLM calls behind a behaviour, with Gemini as the one provider
 - **When:** day 1. **Area:** architecture, agent feature. **Commits:** `27e66cb`

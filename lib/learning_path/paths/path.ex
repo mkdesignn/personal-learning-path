@@ -2,9 +2,10 @@ defmodule LearningPath.Paths.Path do
   @moduledoc """
   A learning path for one profile: its missing skills as ordered steps.
 
-  `last_change` records the last rebuild after the profile changed, as
-  `%{"added" => [skill_id], "removed" => [skill_id], "kept_done" => n, "at" => iso8601}`,
-  or nil if the path never changed.
+  `changes` lists the last rebuilds after the profile changed, newest first
+  (at most `changes_kept/0`), each as `%{"added" => [skill_id], "removed" => [skill_id],
+  "kept_done" => n, "next_before" => skill_id | nil, "next_after" => skill_id | nil,
+  "at" => iso8601}`. Changes saved before "next_*" was added have no such keys.
   """
 
   use Ecto.Schema
@@ -14,7 +15,7 @@ defmodule LearningPath.Paths.Path do
 
   schema "paths" do
     field :total_hours, :integer
-    field :last_change, :map
+    field :changes, {:array, :map}, default: []
 
     belongs_to :profile, Profile
     has_many :steps, Step, preload_order: [asc: :position]
@@ -23,4 +24,7 @@ defmodule LearningPath.Paths.Path do
   end
 
   @type t :: %__MODULE__{}
+
+  @doc "How many changes a path keeps."
+  def changes_kept, do: 5
 end

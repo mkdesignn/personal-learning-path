@@ -45,16 +45,36 @@
         </p>
       </div>
       <div
-        :if={@path.last_change}
+        :if={@path.changes != []}
         id="path-changes"
-        class="mt-6 flex items-start gap-3 rounded-box border border-secondary/60 bg-secondary/10 px-4 py-3 text-sm"
+        class="mt-6 rounded-box border border-secondary/60 bg-secondary/10 text-sm"
       >
-        <.icon name="hero-arrow-path" class="mt-0.5 size-5 shrink-0" />
-        <p>
-          <span class="font-semibold">Your path changed {change_date(@path.last_change)}.</span>
-          {change_text(@path.last_change)}
-          <.link href={~p"/profiles/#{@profile}"} class="link">See your gaps</.link>
-        </p>
+        <div class="flex items-start gap-3 px-4 py-3">
+          <.icon name="hero-arrow-path" class="mt-0.5 size-5 shrink-0" />
+          <p id="latest-change">
+            <span class="font-semibold">Your path changed {change_date(hd(@path.changes))}.</span>
+            {change_text(hd(@path.changes))}
+            <.link href={~p"/profiles/#{@profile}"} class="link">See your gaps</.link>
+          </p>
+        </div>
+        <details
+          :if={tl(@path.changes) != []}
+          id="earlier-changes"
+          class="group border-t border-secondary/40 px-4 py-2.5"
+        >
+          <summary class="flex cursor-pointer list-none items-center gap-1.5 pl-8 text-base-content/70 hover:text-base-content">
+            <.icon
+              name="hero-chevron-right-micro"
+              class="size-4 transition-transform group-open:rotate-90"
+            />
+            {count(length(tl(@path.changes)), "earlier change", "earlier changes")}
+          </summary>
+          <ol class="mt-2 space-y-1.5 pb-1 pl-8">
+            <li :for={change <- tl(@path.changes)} class="text-base-content/80" data-change>
+              <span class="font-medium">{change_day(change)}:</span> {change_text(change)}
+            </li>
+          </ol>
+        </details>
       </div>
     </header>
 
