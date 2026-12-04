@@ -81,6 +81,7 @@
         last={i == length(@gaps.missing) - 1}
         status={if i == 0, do: :next, else: :todo}
         badge={if i == 0, do: "Start here"}
+        id={"gap-#{row.skill.id}"}
         data-gap
       >
         <:actions :if={!(row.goal? and @goal_count == 1)}>

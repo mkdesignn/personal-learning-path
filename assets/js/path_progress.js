@@ -1,18 +1,52 @@
 // Keeps the path page steady when a step is marked as done or undone, and the
 // profile page steady when a gap is added or removed.
 // The form posts and the page reloads, which would put you back at the top.
-// Instead the scroll position is saved before the post, put back at once after
-// the reload, and then the page glides to the step to work on next, or to the
-// study plan that was just written.
+// Keeping the same scroll number is not enough either: adding a gap puts new
+// stops on the line above the form, which pushes everything down. So before
+// the post we note where the form you used sits on screen, and where the other
+// elements with an id on screen sit. After the reload the first of them that
+// still exists is put back at the same spot, so nothing moves under you. Then
+// the path page glides to the step to work on next, or to the study plan that
+// was just written.
 //
 // Asking Gemini for a plan can take a few seconds, so those buttons show a
 // spinner and can't be pressed twice.
 
 const KEY = "learning-path:scroll"
 
+// The form first, then every element with an id that is on screen, each with
+// its distance from the top of the window.
+const placesOnScreen = form => {
+  const onScreen = Array.from(document.querySelectorAll("main [id]")).filter(el => {
+    const {top, height} = el.getBoundingClientRect()
+    return height > 0 && top >= 0 && top <= window.innerHeight
+  })
+  const anchors = [form, ...onScreen].filter(el => el.id)
+  return {
+    y: window.scrollY,
+    anchors: anchors.slice(0, 40).map(el => [el.id, el.getBoundingClientRect().top]),
+  }
+}
+
+const putBack = saved => {
+  let place
+  try {
+    place = JSON.parse(saved)
+  } catch {
+    return
+  }
+  for (const [id, top] of place.anchors || []) {
+    const el = document.getElementById(id)
+    if (!el) continue
+    window.scrollTo({top: window.scrollY + el.getBoundingClientRect().top - top, behavior: "instant"})
+    return
+  }
+  window.scrollTo({top: Number(place.y) || 0, behavior: "instant"})
+}
+
 export const initPathProgress = () => {
   document.querySelectorAll("form[data-keep-scroll]").forEach(form => {
-    form.addEventListener("submit", () => sessionStorage.setItem(KEY, String(window.scrollY)))
+    form.addEventListener("submit", () => sessionStorage.setItem(KEY, JSON.stringify(placesOnScreen(form))))
   })
 
   document.querySelectorAll("form[data-busy]").forEach(form => {
@@ -31,7 +65,7 @@ export const initPathProgress = () => {
   if (saved === null) return
   sessionStorage.removeItem(KEY)
 
-  window.scrollTo({top: Number(saved), behavior: "instant"})
+  putBack(saved)
   // On the profile page, staying in place is enough.
   if (!document.getElementById("path-line")) return
 
