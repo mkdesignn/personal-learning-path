@@ -191,7 +191,7 @@ defmodule LearningPathWeb.LineComponents do
   One skill on the line, drawn from the columns `line_rows/1` worked out.
 
   `status` sets the marker and colours: `:todo` and `:locked` are green rings
-  (locked is dimmed), `:next` is a pulsing yellow ring where you are now, and
+  (locked dims the name and hints, not the actions), `:next` is a pulsing yellow ring where you are now, and
   `:done` is a grey stop with a check, like the ground already covered above
   "you are here". `badge` is a short label next to the name, like "Start here".
   """
@@ -271,12 +271,10 @@ defmodule LearningPathWeb.LineComponents do
           <% end %>
         </span>
       </span>
-      <div class={[
-        "min-w-0 flex-1 pl-4",
-        !@last && "pb-7",
-        @status == :locked && "opacity-60"
-      ]}>
-        <div class="-mt-1.5 flex items-center gap-3">
+      <div class={["min-w-0 flex-1 pl-4", !@last && "pb-7"]}>
+        <%!-- A locked step fades its name and hints, not its buttons: a study
+             plan can be asked for before the step opens. --%>
+        <div class={["-mt-1.5 flex items-center gap-3", @status == :locked && "opacity-60"]}>
           <.skill_icon name={@row.skill.name} />
           <div class="min-w-0 flex-1">
             <h2 class="flex items-center gap-2 text-lg font-semibold">
@@ -308,7 +306,10 @@ defmodule LearningPathWeb.LineComponents do
         </div>
         <p
           :if={hint = builds_on_text(@row.builds_on)}
-          class="mt-2 ml-12 inline-flex items-center gap-2 rounded-full bg-base-200 py-0.5 pr-3 pl-0.5 text-sm"
+          class={[
+            "mt-2 ml-12 inline-flex items-center gap-2 rounded-full bg-base-200 py-0.5 pr-3 pl-0.5 text-sm",
+            @status == :locked && "opacity-60"
+          ]}
         >
           <.skill_icon name={elem(@row.builds_on, 1).name} size={:sm} />
           {hint}

@@ -65,8 +65,9 @@ export const initPathProgress = () => {
   document.querySelectorAll("form[data-busy]").forEach(form => {
     form.addEventListener("submit", event => {
       const button = form.querySelector("button")
-      if (button.disabled) return event.preventDefault()
-      button.disabled = true
+      // Not `disabled`: that would fade the button just as it shows it is
+      // working. aria-busy marks it, and a second press is ignored.
+      if (button.getAttribute("aria-busy") === "true") return event.preventDefault()
       button.setAttribute("aria-busy", "true")
       form.querySelector("[data-busy-icon]")?.classList.add("hidden")
       form.querySelector("[data-busy-spinner]")?.classList.remove("hidden")

@@ -173,7 +173,7 @@
 - **Looking back:**
 
 ### D21. Years as a developer change the hours of every step
-- **When:** day 1. **Area:** domain logic. **Commits:**
+- **When:** day 1. **Area:** domain logic. **Commits:** `0c1bcfc`
 - **Context:** the profile stored years of experience, but only Gemini used them, so a junior and a senior got the same hours. I asked if experience should change the hours. **Options considered:** leave hours to the skill level alone; use the years per skill; one factor from years as a developer on every step.
 - **Choice:** a factor from years as a developer: 0 to 1 years x 1.2, 2 to 4 x 1.0, 5 to 9 x 0.9, 10 or more x 0.8, on top of the factor from the skill a step builds on. No years given changes nothing. The note under the path says what the factor did, and editing the years rebuilds the hours.
 - **Why:** experience speeds up learning any new skill, even one unrelated to what you know, which the level factor can't see. The steps are small and capped, so the estimate stays rough and believable. Years per skill stay for Gemini, as levels already cover how well you know a skill.

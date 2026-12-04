@@ -117,7 +117,7 @@ defmodule LearningPathWeb.PathHTML do
       data-keep-scroll
       data-busy="Writing your plan..."
     >
-      <button class={@class}>
+      <button class={[@class, "aria-busy:cursor-wait"]}>
         <span class="contents" data-busy-icon><.icon name="hero-sparkles-micro" class="size-4" /></span>
         <span class="loading loading-spinner loading-xs hidden" data-busy-spinner />
         <span data-busy-label>{@label}</span>
