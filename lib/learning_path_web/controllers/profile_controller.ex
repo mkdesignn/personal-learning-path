@@ -46,6 +46,10 @@ defmodule LearningPathWeb.ProfileController do
     render(conn, :new,
       page_title: "New profile",
       form: Phoenix.Component.to_form(changeset),
+      levels:
+        changeset
+        |> Ecto.Changeset.get_field(:skill_levels)
+        |> Map.new(&{&1.skill_id, &1}),
       skills: Skills.list_skills()
     )
   end

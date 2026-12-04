@@ -6,6 +6,8 @@ defmodule LearningPathWeb.ProfileHTML do
 
   import LearningPathWeb.LineComponents
 
+  alias LearningPath.Profiles.Profile
+  alias LearningPath.Profiles.SkillLevel
   alias LearningPath.Skills.GapAnalysis
   alias LearningPathWeb.SkillSearch
 
@@ -118,6 +120,165 @@ defmodule LearningPathWeb.ProfileHTML do
     </fieldset>
     """
   end
+
+  @doc """
+  A level and years for every known skill. There is a row for every skill, and
+  `assets/js/skill_picker.js` shows only the rows of skills ticked in the
+  `source` picker. Without JavaScript, the rows of skills already ticked show.
+  """
+  attr :source, Phoenix.HTML.FormField, required: true
+  attr :skills, :list, required: true
+  attr :levels, :map, required: true, doc: "skill id => %SkillLevel{} for skills set so far"
+
+  def skill_levels(assigns) do
+    assigns =
+      assign(assigns, :selected, assigns.source.value |> List.wrap() |> MapSet.new(&to_string/1))
+
+    ~H"""
+    <fieldset id="skill-levels" class="space-y-3" data-skill-levels={@source.id}>
+      <div>
+        <legend class="text-base font-semibold">How well you know them</legend>
+        <p class="text-sm text-base-content/70">
+          A level for each skill, and the years you have used it if you like.
+        </p>
+      </div>
+      <p
+        data-levels-empty
+        hidden={MapSet.size(@selected) > 0}
+        class="rounded-box border border-dashed border-base-300 px-4 py-5 text-center text-sm text-base-content/60"
+      >
+        Pick skills above, then set your level in each here.
+      </p>
+      <ul
+        data-levels-list
+        hidden={MapSet.size(@selected) == 0}
+        class="divide-y divide-base-300 overflow-hidden rounded-box border border-base-300"
+      >
+        <li
+          :for={skill <- @skills}
+          id={"level-row-#{skill.id}"}
+          data-level-row={skill.id}
+          hidden={!MapSet.member?(@selected, to_string(skill.id))}
+          class="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5"
+        >
+          <span class="flex min-w-0 flex-1 basis-40 items-center gap-3">
+            <.skill_icon name={skill.name} />
+            <span class="truncate font-medium">{skill.name}</span>
+          </span>
+          <span
+            role="radiogroup"
+            aria-label={"Your level in #{skill.name}"}
+            class="inline-flex rounded-field border border-base-300 p-0.5"
+          >
+            <label
+              :for={level <- SkillLevel.levels()}
+              class="relative cursor-pointer rounded-[calc(var(--radius-field)-2px)] px-2.5 py-1 text-sm text-base-content/70 transition-colors hover:text-base-content has-checked:bg-primary has-checked:text-primary-content has-focus-visible:ring-2 has-focus-visible:ring-primary/50"
+            >
+              <input
+                type="radio"
+                class="sr-only"
+                name={"profile[skill_levels][#{skill.id}][level]"}
+                value={level}
+                checked={level_of(@levels, skill.id) == level}
+              />
+              {level_label(level)}
+            </label>
+          </span>
+          <label class="input input-sm w-28">
+            <input
+              type="number"
+              min="0"
+              max="50"
+              name={"profile[skill_levels][#{skill.id}][years]"}
+              value={years_of(@levels, skill.id)}
+              aria-label={"Years of #{skill.name}"}
+              placeholder="0"
+            />
+            <span class="text-base-content/60">years</span>
+          </label>
+        </li>
+      </ul>
+    </fieldset>
+    """
+  end
+
+  defp level_of(levels, id) do
+    case levels[id] do
+      %SkillLevel{level: level} -> level
+      nil -> :intermediate
+    end
+  end
+
+  defp years_of(levels, id) do
+    case levels[id] do
+      %SkillLevel{years: years} -> years
+      nil -> nil
+    end
+  end
+
+  @doc "A level as shown on the page."
+  def level_label(:beginner), do: "Beginner"
+  def level_label(:intermediate), do: "Intermediate"
+  def level_label(:advanced), do: "Advanced"
+
+  @doc "Three cards to pick the kind of goal: a role, a project or a new stack."
+  attr :field, Phoenix.HTML.FormField, required: true
+
+  def goal_kind_picker(assigns) do
+    assigns =
+      assign(assigns,
+        kinds: Enum.map(Profile.goal_kinds(), &{&1, goal_kind_card(&1)}),
+        errors: Enum.map(assigns.field.errors, &translate_error/1)
+      )
+
+    ~H"""
+    <fieldset id={@field.id} class="space-y-3">
+      <legend class="text-base font-semibold">What are you aiming for?</legend>
+      <div class="grid gap-2.5 sm:grid-cols-3">
+        <label
+          :for={{kind, {icon, title, example}} <- @kinds}
+          class="relative flex cursor-pointer gap-3 rounded-xl border border-base-300 bg-base-100 px-3.5 py-3 transition-colors hover:border-primary/50 has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-primary/50"
+        >
+          <input
+            type="radio"
+            class="sr-only"
+            id={"#{@field.id}_#{kind}"}
+            name={@field.name}
+            value={kind}
+            checked={to_string(@field.value) == to_string(kind)}
+          />
+          <.icon name={icon} class="mt-0.5 size-5 shrink-0 text-primary" />
+          <span>
+            <span class="block font-semibold">{title}</span>
+            <span class="block text-sm text-base-content/60">{example}</span>
+          </span>
+        </label>
+      </div>
+      <p :for={msg <- @errors} class="flex items-center gap-2 text-sm text-error">
+        <.icon name="hero-exclamation-circle" class="size-5" />
+        {msg}
+      </p>
+    </fieldset>
+    """
+  end
+
+  @doc "The icon, title and example for a kind of goal."
+  def goal_kind_card(:role), do: {"hero-briefcase", "A role", "Like backend developer"}
+  def goal_kind_card(:project), do: {"hero-rocket-launch", "A project", "Like an online shop"}
+
+  def goal_kind_card(:stack),
+    do: {"hero-arrows-right-left", "A new stack", "Like PHP to JavaScript"}
+
+  @doc "Years as a developer, as a sentence."
+  def experience_text(1), do: "1 year as a developer."
+  def experience_text(years), do: "#{years} years as a developer."
+
+  @doc "A known skill's level and years, like \"advanced, 6 years\", or nil."
+  def level_text(nil), do: nil
+  def level_text(%SkillLevel{level: level, years: nil}), do: String.downcase(level_label(level))
+
+  def level_text(%SkillLevel{level: level, years: years}),
+    do: "#{String.downcase(level_label(level))}, #{count(years, "year", "years")}"
 
   @doc "The line under the profile name."
   def summary(known_count, %GapAnalysis{missing: missing}, goal_count) do

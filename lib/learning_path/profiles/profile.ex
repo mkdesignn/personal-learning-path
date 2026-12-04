@@ -1,6 +1,11 @@
 defmodule LearningPath.Profiles.Profile do
   @moduledoc """
-  A developer's skill profile: the skills they know and the goal skills they want.
+  A developer's skill profile:
+
+  * the skills they know, each with a level and years of use (`skill_levels`);
+  * their years of experience as a developer;
+  * their goal: a role, a project or a new stack (`goal_kind`), described in
+    their own words, and the skills it needs (`goal_skill_ids`).
 
   Skill ids point into the in-memory skill graph (`LearningPath.Skills`), so
   they are checked against the graph here instead of with foreign keys.
@@ -9,11 +14,18 @@ defmodule LearningPath.Profiles.Profile do
   use Ecto.Schema
   import Ecto.Changeset
 
+  alias LearningPath.Profiles.SkillLevel
   alias LearningPath.Skills
+
+  @goal_kinds [:role, :project, :stack]
 
   schema "profiles" do
     field :name, :string
     field :known_skill_ids, {:array, :integer}, default: []
+    embeds_many :skill_levels, SkillLevel, on_replace: :delete
+    field :experience_years, :integer
+    field :goal_kind, Ecto.Enum, values: @goal_kinds
+    field :goal_description, :string
     field :goal_skill_ids, {:array, :integer}, default: []
 
     timestamps(type: :utc_datetime)
@@ -21,13 +33,38 @@ defmodule LearningPath.Profiles.Profile do
 
   @type t :: %__MODULE__{}
 
+  @doc "The kinds of goal: a role, a project or a new stack."
+  @spec goal_kinds() :: [atom()]
+  def goal_kinds, do: @goal_kinds
+
+  @doc "The level of a known skill, or nil if the profile doesn't know it."
+  @spec skill_level(t(), integer()) :: SkillLevel.t() | nil
+  def skill_level(%__MODULE__{skill_levels: levels}, skill_id) do
+    Enum.find(levels || [], &(&1.skill_id == skill_id))
+  end
+
   @doc false
   def changeset(profile, attrs) do
+    attrs = levels_for_known_skills(profile, attrs)
+
     profile
-    |> cast(attrs, [:name, :known_skill_ids, :goal_skill_ids])
+    |> cast(attrs, [
+      :name,
+      :known_skill_ids,
+      :goal_skill_ids,
+      :experience_years,
+      :goal_kind,
+      :goal_description
+    ])
+    |> cast_embed(:skill_levels, with: &SkillLevel.changeset/2)
     |> update_change(:name, &String.trim/1)
-    |> validate_required([:name])
+    |> update_change(:goal_description, &String.trim/1)
+    |> validate_required([:name, :experience_years, :goal_kind, :goal_description],
+      message: "can't be blank"
+    )
     |> validate_length(:name, max: 80)
+    |> validate_length(:goal_description, max: 160)
+    |> validate_number(:experience_years, greater_than_or_equal_to: 0, less_than_or_equal_to: 50)
     |> update_change(:known_skill_ids, &Enum.uniq/1)
     |> update_change(:goal_skill_ids, &Enum.uniq/1)
     |> validate_has_goal()
@@ -74,4 +111,58 @@ defmodule LearningPath.Profiles.Profile do
       end
     end)
   end
+
+  # The form sends levels as a map keyed by skill id, for every skill on the
+  # page, ticked or not. Keep one entry per known skill, in the same order, and
+  # give a known skill with no level sent the level it had, or intermediate.
+  defp levels_for_known_skills(profile, %{} = attrs) do
+    attrs = Map.new(attrs, fn {key, value} -> {to_string(key), value} end)
+
+    if Map.has_key?(attrs, "known_skill_ids") or Map.has_key?(attrs, "skill_levels") do
+      known = attrs |> Map.get("known_skill_ids", profile.known_skill_ids) |> to_ids()
+      sent = Map.get(attrs, "skill_levels") || %{}
+      before = Map.new(profile.skill_levels || [], &{&1.skill_id, &1})
+
+      levels =
+        for id <- known do
+          given = sent_level(sent, id)
+          old = before[id]
+
+          %{
+            "skill_id" => id,
+            "level" => blank_to_nil(given["level"]) || (old && old.level) || :intermediate,
+            "years" =>
+              if(Map.has_key?(given, "years"),
+                do: blank_to_nil(given["years"]),
+                else: old && old.years
+              )
+          }
+        end
+
+      Map.put(attrs, "skill_levels", levels)
+    else
+      attrs
+    end
+  end
+
+  defp sent_level(sent, id) when is_map(sent),
+    do: Map.get(sent, to_string(id)) || Map.get(sent, id) || %{}
+
+  defp sent_level(_sent, _id), do: %{}
+
+  # Bad ids are kept out here; the cast of known_skill_ids reports them.
+  defp to_ids(ids) when is_list(ids) do
+    ids
+    |> Enum.flat_map(fn
+      id when is_integer(id) -> [id]
+      id when is_binary(id) -> with {int, ""} <- Integer.parse(id), do: [int], else: (_ -> [])
+      _ -> []
+    end)
+    |> Enum.uniq()
+  end
+
+  defp to_ids(_ids), do: []
+
+  defp blank_to_nil(""), do: nil
+  defp blank_to_nil(value), do: value
 end

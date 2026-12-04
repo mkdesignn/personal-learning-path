@@ -28,6 +28,7 @@ defmodule LearningPathWeb.ConnCase do
       import Plug.Conn
       import Phoenix.ConnTest
       import LearningPathWeb.ConnCase
+      import LearningPath.ProfilesFixtures
     end
   end
 

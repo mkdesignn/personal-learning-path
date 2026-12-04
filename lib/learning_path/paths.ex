@@ -57,7 +57,12 @@ defmodule LearningPath.Paths do
         skill_id: gap.skill.id,
         depth: depth,
         goal: gap.reason == :goal,
-        hours: Estimate.hours(Skills.level(gap.skill.id), gap.builds_on),
+        hours:
+          Estimate.hours(
+            Skills.level(gap.skill.id),
+            gap.builds_on,
+            known_level(profile, gap.builds_on)
+          ),
         builds_on_skill_id: builds_on_id,
         builds_on_kind: builds_on_kind
       }
@@ -207,4 +212,15 @@ defmodule LearningPath.Paths do
   end
 
   defp done?(%Step{completed_at: completed_at}), do: completed_at != nil
+
+  # How well the profile knows the skill a gap builds on. A skill known only
+  # because a child of it is known has no level of its own: intermediate.
+  defp known_level(_profile, nil), do: :intermediate
+
+  defp known_level(profile, {_kind, skill}) do
+    case Profile.skill_level(profile, skill.id) do
+      %{level: level} -> level
+      nil -> :intermediate
+    end
+  end
 end

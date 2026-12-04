@@ -86,7 +86,8 @@ defmodule LearningPath.StudyPlans do
 
   @doc """
   What the prompt and the fallback know about a step: the skill, what it
-  builds on, the skills the developer knows, and the steps waiting on it.
+  builds on, the skills the developer knows (with their level), their
+  experience and goal, and the steps waiting on it. Never their name.
   """
   @spec facts(Profile.t(), [Step.t()], Step.t()) :: {:ok, map()} | :error
   def facts(%Profile{} = profile, steps, %Step{} = step) do
@@ -101,7 +102,9 @@ defmodule LearningPath.StudyPlans do
          hours: step.hours,
          builds_on:
            step.builds_on_skill_id && {step.builds_on_kind, name(step.builds_on_skill_id)},
-         known: profile.known_skill_ids |> Enum.map(&name/1) |> Enum.reject(&is_nil/1),
+         known: known_with_levels(profile),
+         experience_years: profile.experience_years,
+         goal: profile.goal_kind && {profile.goal_kind, profile.goal_description},
          needed_for:
            steps |> followers(step) |> Enum.map(&name(&1.skill_id)) |> Enum.reject(&is_nil/1)
        }}
@@ -117,6 +120,14 @@ defmodule LearningPath.StudyPlans do
     lines = [
       "Write a study plan for #{facts.skill}.",
       "The developer already knows: #{known}.",
+      facts[:experience_years] &&
+        "They have #{facts.experience_years} years of experience as a developer.",
+      case facts[:goal] do
+        {:role, text} -> "Their goal is a role: #{text}. Shape the plan toward that role."
+        {:project, text} -> "Their goal is a project: #{text}. Shape the project toward it."
+        {:stack, text} -> "Their goal is a new stack: #{text}."
+        _ -> nil
+      end,
       facts.parent && "#{facts.skill} builds on #{facts.parent}, which they learn or know first.",
       case facts.builds_on do
         {"sibling", other} -> "They know #{other}, which is similar. Point out what carries over."
@@ -192,6 +203,17 @@ defmodule LearningPath.StudyPlans do
     case Skills.fetch_skill(id) do
       {:ok, skill} -> skill.name
       :error -> nil
+    end
+  end
+
+  # "PHP (advanced, 6 years)", "MySQL (beginner)".
+  defp known_with_levels(profile) do
+    for id <- profile.known_skill_ids, {:ok, skill} <- [Skills.fetch_skill(id)] do
+      case Profile.skill_level(profile, id) do
+        %{level: level, years: nil} -> "#{skill.name} (#{level})"
+        %{level: level, years: years} -> "#{skill.name} (#{level}, #{years} years)"
+        nil -> skill.name
+      end
     end
   end
 end

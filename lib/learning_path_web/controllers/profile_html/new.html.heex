@@ -1,26 +1,56 @@
 <Layouts.app flash={@flash}>
   <.header>
     Your skill profile
-    <:subtitle>Tell us what you know and what you want to learn.</:subtitle>
+    <:subtitle>Tell us where you are now and where you want to go.</:subtitle>
   </.header>
 
-  <.form for={@form} id="profile-form" action={~p"/profiles"} class="space-y-5">
-    <.input field={@form[:name]} type="text" label="Name" placeholder="Ada" required />
+  <.form for={@form} id="profile-form" action={~p"/profiles"} class="space-y-12">
+    <section id="about-you" class="space-y-4">
+      <h2 class="text-xl font-semibold">About you</h2>
+      <div class="grid gap-x-4 sm:grid-cols-[1fr_13rem]">
+        <.input field={@form[:name]} type="text" label="Name" placeholder="Ada" required />
+        <.input
+          field={@form[:experience_years]}
+          type="number"
+          label="Years as a developer"
+          min="0"
+          max="50"
+          placeholder="4"
+          required
+        />
+      </div>
+    </section>
 
-    <.skill_picker
-      field={@form[:known_skill_ids]}
-      skills={@skills}
-      label="Skills you know"
-      hint="Pick every skill you have used in real work or projects."
-    />
+    <section id="what-you-know" class="space-y-6">
+      <h2 class="text-xl font-semibold">What you know</h2>
+      <.skill_picker
+        field={@form[:known_skill_ids]}
+        skills={@skills}
+        label="Skills you know"
+        hint="Pick every skill you have used in real work or projects."
+      />
+      <.skill_levels source={@form[:known_skill_ids]} skills={@skills} levels={@levels} />
+    </section>
 
-    <.skill_picker
-      field={@form[:goal_skill_ids]}
-      skills={@skills}
-      label="Skills you want to learn"
-      hint="Pick one or more goal skills. Skills you know are left out here."
-      excludes={@form[:known_skill_ids].id}
-    />
+    <section id="your-goal" class="space-y-6">
+      <h2 class="text-xl font-semibold">Your goal</h2>
+      <.goal_kind_picker field={@form[:goal_kind]} />
+      <.input
+        field={@form[:goal_description]}
+        type="text"
+        label="Describe your goal"
+        placeholder="For example: backend developer at a fintech company"
+        maxlength="160"
+        required
+      />
+      <.skill_picker
+        field={@form[:goal_skill_ids]}
+        skills={@skills}
+        label="Skills your goal needs"
+        hint="Pick one or more. Skills you know are left out here."
+        excludes={@form[:known_skill_ids].id}
+      />
+    </section>
 
     <.button id="save-profile" variant="primary">Save profile</.button>
   </.form>

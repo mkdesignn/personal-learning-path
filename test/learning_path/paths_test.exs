@@ -13,11 +13,13 @@ defmodule LearningPath.PathsTest do
 
   defp profile(known, goals) do
     {:ok, profile} =
-      Profiles.create_profile(%{
-        "name" => "Ada",
-        "known_skill_ids" => Enum.map(known, &id/1),
-        "goal_skill_ids" => Enum.map(goals, &id/1)
-      })
+      Profiles.create_profile(
+        profile_attrs(%{
+          "name" => "Ada",
+          "known_skill_ids" => Enum.map(known, &id/1),
+          "goal_skill_ids" => Enum.map(goals, &id/1)
+        })
+      )
 
     profile
   end
@@ -87,6 +89,12 @@ defmodule LearningPath.PathsTest do
       assert Estimate.hours(1, {:sibling, :x}) == 15
       assert Estimate.hours(2, {:sibling, :x}) == 10
       assert Estimate.hours(5, nil) == 15
+
+      # How well you know the skill it builds on changes the saving.
+      assert Estimate.hours(1, {:sibling, :x}, :beginner) == 20
+      assert Estimate.hours(1, {:sibling, :x}, :advanced) == 10
+      assert Estimate.hours(0, {:parent, :x}, :beginner) == 35
+      assert Estimate.hours(0, {:parent, :x}, :advanced) == 25
     end
 
     test "weeks round up at 10 hours a week" do
@@ -188,5 +196,27 @@ defmodule LearningPath.PathsTest do
     test "an unknown step id is not found", %{path: path} do
       assert Paths.set_step_done(path, -1, true) == {:error, :not_found}
     end
+  end
+
+  test "a path uses the level of the skill a step builds on" do
+    hours_for = fn level ->
+      {:ok, profile} =
+        Profiles.create_profile(
+          profile_attrs(%{
+            "known_skill_ids" => [id("MySQL")],
+            "skill_levels" => %{"#{id("MySQL")}" => %{"level" => level}},
+            "goal_skill_ids" => [id("PostgreSQL")]
+          })
+        )
+
+      {:ok, path} = Paths.create_path(profile)
+      [step] = path.steps
+      step.hours
+    end
+
+    # PostgreSQL is a sibling of MySQL, one level down: 25 hours before the saving.
+    assert hours_for.("beginner") == 20
+    assert hours_for.("intermediate") == 15
+    assert hours_for.("advanced") == 10
   end
 end

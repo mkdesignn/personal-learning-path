@@ -15,11 +15,23 @@ defmodule LearningPathWeb.ProfileControllerTest do
     assert doc |> LazyHTML.query("#profile_goal_skill_ids_#{@postgres}") |> Enum.count() == 1
     assert doc |> LazyHTML.query("#profile_known_skill_ids_search") |> Enum.count() == 1
 
+    # Two pickers and the level list.
     assert doc |> LazyHTML.query(~s(img[src="/images/skills/postgresql.svg"])) |> Enum.count() ==
-             2
+             3
 
     postgres_cards = ~s([data-terms*="|postgres|"][data-parent="SQL"])
     assert doc |> LazyHTML.query(postgres_cards) |> Enum.count() == 2
+
+    # Levels for every skill, hidden until the skill is ticked, and the goal kinds.
+    assert doc |> LazyHTML.query("#skill-levels [data-level-row][hidden]") |> Enum.count() > 90
+    assert doc |> LazyHTML.query("#profile_experience_years") |> Enum.count() == 1
+    assert doc |> LazyHTML.query("#profile_goal_description") |> Enum.count() == 1
+
+    assert doc
+           |> LazyHTML.query(~s(#profile_goal_kind input[type=radio]))
+           |> Enum.map(&LazyHTML.attribute(&1, "value"))
+           |> List.flatten() ==
+             ["role", "project", "stack"]
   end
 
   test "POST /profiles saves the profile and shows it", %{conn: conn} do
@@ -27,13 +39,23 @@ defmodule LearningPathWeb.ProfileControllerTest do
       post(conn, ~p"/profiles",
         profile: %{
           name: "Ada",
+          experience_years: "6",
           known_skill_ids: ["#{@mysql}"],
+          # The form sends a row for every skill; only known skills are kept.
+          skill_levels: %{
+            "#{@mysql}" => %{level: "advanced", years: "5"},
+            "#{@postgres}" => %{level: "beginner", years: ""}
+          },
+          goal_kind: "role",
+          goal_description: "Backend developer at a fintech",
           goal_skill_ids: ["#{@postgres}"]
         }
       )
 
     assert %{id: id} = redirected_params(conn)
-    assert %Profile{name: "Ada"} = Repo.get!(Profile, id)
+    profile = Repo.get!(Profile, id)
+    assert %Profile{name: "Ada", experience_years: 6, goal_kind: :role} = profile
+    assert [%{skill_id: @mysql, level: :advanced, years: 5}] = profile.skill_levels
 
     doc =
       conn
@@ -43,6 +65,17 @@ defmodule LearningPathWeb.ProfileControllerTest do
       |> LazyHTML.from_document()
 
     assert doc |> LazyHTML.query("#known-skills") |> LazyHTML.text() =~ "MySQL"
+
+    assert doc |> LazyHTML.query("#known-skills [data-level]") |> LazyHTML.text() =~
+             "advanced, 5 years"
+
+    assert doc |> LazyHTML.query("#profile-experience") |> LazyHTML.text() =~
+             "6 years as a developer"
+
+    assert doc |> LazyHTML.query("#profile-goal [data-goal-kind=role]") |> Enum.count() == 1
+
+    assert doc |> LazyHTML.query("#profile-goal [data-goal-description]") |> LazyHTML.text() ==
+             "Backend developer at a fintech"
 
     assert doc
            |> LazyHTML.query(~s(#profile-line [data-gap][data-kind="goal"]))
@@ -60,6 +93,13 @@ defmodule LearningPathWeb.ProfileControllerTest do
 
     assert doc |> LazyHTML.query("#profile_known_skill_ids_#{@mysql}[checked]") |> Enum.count() ==
              1
+
+    # Its level row is shown, the others stay hidden.
+    assert doc |> LazyHTML.query("#level-row-#{@mysql}:not([hidden])") |> Enum.count() == 1
+    assert doc |> LazyHTML.query("[data-level-row]:not([hidden])") |> Enum.count() == 1
+
+    # The goal fields that are missing say so.
+    assert doc |> LazyHTML.query("#profile_goal_kind") |> LazyHTML.text() =~ "can't be blank"
 
     assert Repo.aggregate(Profile, :count) == 0
   end
@@ -92,11 +132,13 @@ defmodule LearningPathWeb.ProfileControllerTest do
 
     test "missing skills in order, with why each is needed and what it builds on", %{conn: conn} do
       {:ok, profile} =
-        LearningPath.Profiles.create_profile(%{
-          "name" => "Ada",
-          "known_skill_ids" => [@mysql],
-          "goal_skill_ids" => [@postgres, @kubernetes, @sql]
-        })
+        LearningPath.Profiles.create_profile(
+          profile_attrs(%{
+            "name" => "Ada",
+            "known_skill_ids" => [@mysql],
+            "goal_skill_ids" => [@postgres, @kubernetes, @sql]
+          })
+        )
 
       doc =
         conn |> get(~p"/profiles/#{profile}") |> html_response(200) |> LazyHTML.from_document()
@@ -113,11 +155,13 @@ defmodule LearningPathWeb.ProfileControllerTest do
 
     test "says so when every goal is already covered", %{conn: conn} do
       {:ok, profile} =
-        LearningPath.Profiles.create_profile(%{
-          "name" => "Ada",
-          "known_skill_ids" => [@mysql],
-          "goal_skill_ids" => [@sql]
-        })
+        LearningPath.Profiles.create_profile(
+          profile_attrs(%{
+            "name" => "Ada",
+            "known_skill_ids" => [@mysql],
+            "goal_skill_ids" => [@sql]
+          })
+        )
 
       doc =
         conn |> get(~p"/profiles/#{profile}") |> html_response(200) |> LazyHTML.from_document()
@@ -136,11 +180,13 @@ defmodule LearningPathWeb.ProfileControllerTest do
         end
 
       {:ok, profile} =
-        LearningPath.Profiles.create_profile(%{
-          "name" => "Ada",
-          "known_skill_ids" => [ids["PostgreSQL"]],
-          "goal_skill_ids" => [ids["Express.js"], ids["TypeScript"]]
-        })
+        LearningPath.Profiles.create_profile(
+          profile_attrs(%{
+            "name" => "Ada",
+            "known_skill_ids" => [ids["PostgreSQL"]],
+            "goal_skill_ids" => [ids["Express.js"], ids["TypeScript"]]
+          })
+        )
 
       doc =
         conn |> get(~p"/profiles/#{profile}") |> html_response(200) |> LazyHTML.from_document()

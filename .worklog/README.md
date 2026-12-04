@@ -13,8 +13,7 @@
 ## Decisions
 
 ### D1. Build in Elixir and Rust together
-- **When:** day 1
-- **Area:** architecture
+- **When:** day 1. **Area:** architecture
 - **Context:** my distance is "far", so I can pick Rust or Elixir. Each is good at a different part of this service.
 - **Options considered:** Elixir only; Rust only; Elixir app with a Rust core called through Rustler; two separate services talking over HTTP.
 - **Choice:** one Elixir app with a Rust core called through Rustler (a NIF).
@@ -24,8 +23,7 @@
 - **Looking back:** replaced by D3 on day 1. The organizers said the five core capabilities must be in one stack, so this split doesn't fit the rules.
 
 ### D2. Server-rendered HTML pages without LiveView
-- **When:** day 1
-- **Area:** interface
+- **When:** day 1. **Area:** interface
 - **Context:** the five capabilities have to be shown in a 3-minute screen recording.
 - **Options considered:** JSON API with curl; CLI; Phoenix LiveView; plain Phoenix controllers with HEEx templates.
 - **Choice:** plain Phoenix controllers and HEEx templates, SQLite for storage.
@@ -35,8 +33,7 @@
 - **Looking back:**
 
 ### D3. Core in Elixir only, Rust only for extensions
-- **When:** day 1
-- **Area:** architecture
+- **When:** day 1. **Area:** architecture
 - **Context:** the kick-off video says "pick one stack", and the organizers then said the five core capabilities must be in one stack from my distance. Anything on top can be in any stack. They later confirmed that using both is fine, but the submission form takes one stack, and it should be the one the core is built in. So the form says Elixir.
 - **Options considered:** keep the Rust core and ask for an exception; move all core logic to Elixir and drop Rust; move core logic to Elixir and use Rust only for an extension.
 - **Choice:** all five core capabilities in Elixir. The Rustler crate is removed before any logic was written in it. Rust may return later as a separate extension, for example a small CLI.
@@ -46,8 +43,7 @@
 - **Looking back:**
 
 ### D4. Keep the skill graph in memory, not in the database
-- **When:** day 1
-- **Area:** data
+- **When:** day 1. **Area:** data
 - **Context:** every gap analysis reads the 100-skill graph from the starter kit. The graph never changes while the app runs.
 - **Options considered:** seed it into a database table and query it; load it into a GenServer or Agent; load it once at boot into `:persistent_term`.
 - **Choice:** load and validate `priv/data/skills.json` at boot and store it in `:persistent_term`. Profiles will store skill ids that point into it.
@@ -57,8 +53,7 @@
 - **Looking back:**
 
 ### D5. Gap analysis rules: parents first, known parents implied, hints from what you know
-- **When:** day 1
-- **Area:** domain logic
+- **When:** day 1. **Area:** domain logic
 - **Context:** the skill graph only has names and parents. The gap list needs a sensible order and should say what makes a step easier.
 - **Options considered:** a flat list of goal skills minus known skills; adding missing parents and ordering parents first; a full weighted graph search.
 - **Choice:** for each goal, walk from the root down and add every skill not known yet, once, parents first. Knowing a skill counts as knowing its parents (MySQL means SQL). Each gap records why it's there (goal, or needed first for X) and what it builds on: a known sibling (PostgreSQL after MySQL), or else a known parent.
@@ -68,8 +63,7 @@
 - **Looking back:** on day 1 the gaps page showed "Node.js: similar to Vue.js". A parent you ticked now beats a sibling (D12).
 
 ### D6. Project CLAUDE.md as the agent's rulebook, sessions run from the repo
-- **When:** day 1
-- **Area:** agent setup
+- **When:** day 1. **Area:** agent setup
 - **Context:** the rules (Elixir-only core, work log trailers, no secrets) kept coming up in conversation, and the first session was started from another project folder, so its log mixes in unrelated context.
 - **Options considered:** repeat the rules in each prompt; rely on the Phoenix-generated `AGENTS.md` alone; add a project `CLAUDE.md` that imports `AGENTS.md` and adds the hackathon rules.
 - **Choice:** a project `CLAUDE.md` that imports `AGENTS.md`. From day 2 every session starts inside this repo so its logs hold only this project. The day 1 log gets exported with unrelated context and personal details removed.
@@ -79,8 +73,7 @@
 - **Looking back:**
 
 ### D7. A profile stores skill ids as lists, checked against the graph
-- **When:** day 1
-- **Area:** data
+- **When:** day 1. **Area:** data
 - **Context:** a profile needs the skills a developer knows and the goal skills they want. The skills themselves live in memory, not in the database (D4).
 - **Options considered:** a join table with one row per profile and skill; two list columns on the profile; free text names matched later.
 - **Choice:** two list columns, `known_skill_ids` and `goal_skill_ids`, stored as JSON arrays in SQLite. The changeset drops duplicates, needs at least one goal, and rejects ids that are not in the graph.
@@ -90,8 +83,7 @@
 - **Looking back:**
 
 ### D8. Skill cards with logos and search, logos stored in the repo
-- **When:** day 1
-- **Area:** interface
+- **When:** day 1. **Area:** interface
 - **Context:** the first form was a dense list of 100 plain checkboxes, which was hard to scan. I asked for an icon per skill, a search, and more space.
 - **Options considered:** brand icons from Simple Icons; logos from Devicon; letter badges with no icon set. For loading: a CDN, a build-time dependency, or SVG files stored in `priv/static`.
 - **Choice:** Devicon logos for 72 skills, stored as SVG files in `priv/static/images/skills/` with the MIT license next to them. The other 28 skills are ideas without a logo (Agile, RAG, QA), so they get a hero icon. Cards show the logo, the name and what the skill builds on. A small script in `assets/js/skill_picker.js` filters the cards and counts the selected ones.
@@ -101,8 +93,7 @@
 - **Looking back:**
 
 ### D9. Skill search forgives spelling, versions, aliases and typos
-- **When:** day 1
-- **Area:** interface
+- **When:** day 1. **Area:** interface
 - **Context:** people write the same skill in many ways: Vue.js, vue, Vuejs, Vue3. A plain text match missed most of them.
 - **Options considered:** a fuzzy search library; matching on the server; a small scoring function in the browser plus a hand-kept alias list.
 - **Choice:** the browser drops case, punctuation, spaces and a version number at the end, then scores each card: exact, start of a word, inside a word, or a small typo. A match on the skill beats a match on what it builds on, and better matches are shown first. One or two letters only match the start of a name. Aliases like `k8s` and `postgres` live in `LearningPathWeb.SkillSearch`, with a test that each one names a real skill.
@@ -112,8 +103,7 @@
 - **Looking back:**
 
 ### D10. A goal skill can't be a skill you already know
-- **When:** day 1
-- **Area:** domain logic
+- **When:** day 1. **Area:** domain logic
 - **Context:** the form let you tick the same skill as known and as a goal, which makes no sense and would give an empty step.
 - **Options considered:** allow it and let gap analysis mark it as covered; hide known skills in the goal list only; hide them and also refuse it on the server.
 - **Choice:** hide them and refuse it on the server. Ticking a known skill hides and unticks it in the goal list. The changeset refuses a goal that is also in the known list, so the rule holds without JavaScript. Only skills you ticked count. A parent you know through a child (SQL through MySQL) can still be picked, and gap analysis shows it as covered.
@@ -123,8 +113,7 @@
 - **Looking back:**
 
 ### D11. A transit map look, and notifications that close on their own
-- **When:** day 1
-- **Area:** interface
+- **When:** day 1. **Area:** interface
 - **Context:** the pages still used the Phoenix starter theme, and the profile page was a plain list. Notifications stayed until clicked, and their close button needs LiveView, which this app doesn't use.
 - **Options considered:** keep the starter theme and adjust colours; a generic dashboard look; a look taken from the product itself.
 - **Choice:** a transit map. Skills are stations on a line: grey for what you know, a yellow "you are here", green rings for goals and a bigger ring for the last one. One green, navy text, white background, and Overpass (a signage typeface) stored in `priv/static/fonts` with its OFL license. The profile and home pages draw that line. Notifications get a timer bar: they close after 4 seconds (7 for errors), hovering pauses them, and the x closes them at once.
@@ -134,8 +123,7 @@
 - **Looking back:**
 
 ### D12. Gap analysis shown as stops on the profile line
-- **When:** day 1
-- **Area:** domain logic, interface
+- **When:** day 1. **Area:** domain logic, interface
 - **Context:** gap analysis worked but no page showed it. It also needs to stay apart from the learning path, which adds time estimates and progress.
 - **Options considered:** a separate gaps page with a table; gaps grouped by goal; the missing skills as stops on the profile line.
 - **Choice:** `Profiles.analyze_gaps/1` runs the analysis for a saved profile and skips ids no longer in the graph. The profile page draws each missing skill as a stop after "you are here", parents first, with why it is needed and what it builds on. Goals covered through a known child show as covered. A "builds on" hint now prefers a parent you ticked, then a known sibling, then a parent known through a child.
@@ -145,8 +133,7 @@
 - **Looking back:**
 
 ### D13. Gaps drawn as a branching line, drawn in on load
-- **When:** day 1
-- **Area:** interface
+- **When:** day 1. **Area:** interface
 - **Context:** the flat list didn't show which skill unlocks which. I asked for a hierarchy and some motion on the line.
 - **Options considered:** indent only; nested lists; a tree flattened into rows with the connectors worked out on the server.
 - **Choice:** `GapAnalysis.tree/1` puts each gap under the missing skill it builds on, in learning order. The view turns the tree into rows with metro-style branches, names every skill a step unlocks, and marks the first step "Start here". Rows draw in from the top on load, with no motion for people who turn it off.
@@ -156,8 +143,7 @@
 - **Looking back:** the first version clipped each row on its own, which left gaps in the line and cut the tops of names. One mask over the whole line fixed both.
 
 ### D14. A learning path is a saved snapshot of the gaps, with rule-based hours
-- **When:** day 1
-- **Area:** domain logic, data
+- **When:** day 1. **Area:** domain logic, data
 - **Context:** the path has to give an order and a size for each step, and tomorrow's progress check needs a list that stays put.
 - **Options considered:** work the path out on every page view; save it as rows; ask the LLM for estimates.
 - **Choice:** `Paths.create_path/1` reads the gap tree top to bottom and saves one `paths` row and its `path_steps` (position, skill, depth, goal, hours, builds on). One path per profile. Hours come from `Paths.Estimate`: 40 for a top-level skill, 25 one level down, 15 deeper, halved for a similar known skill, minus a quarter for a known parent. The page shows the total and the weeks at 10 hours a week, and explains the rule.
@@ -168,8 +154,7 @@
 
 
 ### D15. Progress is ticked step by step, in learning order
-- **When:** day 1
-- **Area:** domain logic, interface
+- **When:** day 1. **Area:** domain logic, interface
 - **Context:** the progress check needs a clear next step, and a reload after each tick must not lose your place on the page.
 - **Options considered:** tick any step in any order; tick only open steps, undo anything with a cascade; tick only open steps, undo from the bottom of a branch up.
 - **Choice:** each step stores `completed_at`. A step opens once the step it builds on is done, and Undo shows only where nothing after it is done. Progress is counted in hours. Done steps turn grey, the yellow marker moves to the next step, and each piece of line takes the colour of the stop it leads to. A small script keeps the scroll position over the reload and glides to the next step.
@@ -178,15 +163,24 @@
 - **Commits:** `438126f`, `6f8d5d1`
 - **Looking back:**
 
-
 ### D16. The agent feature writes a study plan per step, with a graph fallback
-- **When:** day 1
-- **Area:** agent feature, reliability
+- **When:** day 1. **Area:** agent feature, reliability
 - **Context:** the brief asks for an LLM feature, and judges test what happens when the call fails. The rest of the app must not depend on it.
 - **Options considered:** let Gemini build the whole path; let Gemini only add text to the gaps page; a study plan per step, asked for with a button.
 - **Choice:** a "Get a study plan" button on each step. Gemini gets the skill, what it builds on, the skills you know and what comes next (never your name), and must answer in a fixed JSON shape that is checked field by field. The call runs under a `Task.Supervisor` and is cut off after 12 seconds. On no key, timeout, error status, broken or wrong-shaped JSON, or a crash, the plan is built from the skill graph instead, the page says so, and you can ask again. Plans are saved on the step.
 - **Why:** the path and its order stay rule-based and testable, so Gemini adds detail but can't break anything. A button means one call when you want it, not one per page view. Every failure has a test with a stubbed Gemini (`Req.Test`), so no test calls the network.
 - **Agent's role:** the agent proposed the feature and the failure list, wrote the client, fallback, pages and 20 tests, and checked the busy state and both themes in a browser. It found Req was missing from the deps and that the line redrew after a plan.
+- **Commits:** `4823f1f`
+- **Looking back:**
+
+
+### D17. Levels and years per skill, and a goal in your own words
+- **When:** day 1. **Area:** data, domain logic
+- **Context:** the brief asks the profile to store skills, levels, experience and a goal (a role, a project or a new stack). We only stored skill ids and goal skills. I spotted this when I read the brief again.
+- **Options considered:** a `profile_skills` table with a row per skill; a JSON map of levels; an `embeds_many` of levels on the profile.
+- **Choice:** `embeds_many :skill_levels` (skill, level, years) next to `known_skill_ids`, plus `experience_years`, `goal_kind` (role, project or stack) and `goal_description`. The form shows a level row for each ticked skill. The level of the skill a step builds on changes its hours, and the Gemini prompt gets levels, experience and the goal.
+- **Why:** levels only matter with their profile, so an embed keeps them in one row, checked by one changeset, with no joins. Keeping `known_skill_ids` meant gap analysis did not change. Levels in the estimate make them do something, not just get stored.
+- **Agent's role:** I asked if the brief was met. The agent checked every row of the brief against the app, found two more gaps (adding or removing gaps, path changes), and wrote the schema, form, tests and a shared profile fixture.
 - **Commits:**
 - **Looking back:**
 

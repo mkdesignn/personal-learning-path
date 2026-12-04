@@ -3,8 +3,27 @@
     <header class="pb-10">
       <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">{@profile.name}</h1>
       <p id="profile-summary" class="mt-3 text-lg text-base-content/70">
+        <span :if={@profile.experience_years} id="profile-experience">
+          {experience_text(@profile.experience_years)}
+        </span>
         {summary(length(@known_skills), @gaps, @goal_count)}
       </p>
+      <div
+        :if={@profile.goal_kind}
+        id="profile-goal"
+        class="mt-6 flex items-start gap-3 rounded-box border border-base-300 bg-base-100 px-4 py-3"
+      >
+        <.icon
+          name={elem(goal_kind_card(@profile.goal_kind), 0)}
+          class="mt-0.5 size-5 shrink-0 text-primary"
+        />
+        <div class="min-w-0">
+          <p class="text-sm text-base-content/60" data-goal-kind={@profile.goal_kind}>
+            Your goal, {String.downcase(elem(goal_kind_card(@profile.goal_kind), 1))}
+          </p>
+          <p class="font-semibold" data-goal-description>{@profile.goal_description}</p>
+        </div>
+      </div>
     </header>
 
     <%!-- The gap analysis drawn as a line: what you know, where you are, then
@@ -25,6 +44,13 @@
             >
               <.skill_icon name={skill.name} size={:sm} />
               {skill.name}
+              <span
+                :if={text = level_text(Profile.skill_level(@profile, skill.id))}
+                class="text-base-content/60"
+                data-level
+              >
+                {text}
+              </span>
             </li>
           </ul>
         <% end %>

@@ -14,11 +14,13 @@ defmodule LearningPathWeb.PathControllerTest do
 
   defp profile(known, goals) do
     {:ok, profile} =
-      Profiles.create_profile(%{
-        "name" => "Ada",
-        "known_skill_ids" => Enum.map(known, &id/1),
-        "goal_skill_ids" => Enum.map(goals, &id/1)
-      })
+      Profiles.create_profile(
+        profile_attrs(%{
+          "name" => "Ada",
+          "known_skill_ids" => Enum.map(known, &id/1),
+          "goal_skill_ids" => Enum.map(goals, &id/1)
+        })
+      )
 
     profile
   end

@@ -163,3 +163,24 @@ export const initSkillPickers = () => {
     }
   })
 }
+
+// Shows a level row only for skills ticked in the picker it belongs to.
+const syncLevels = (levels, source) => {
+  let shown = 0
+  levels.querySelectorAll("[data-level-row]").forEach(row => {
+    const box = source.querySelector(`input[type=checkbox][value="${row.dataset.levelRow}"]`)
+    row.hidden = !(box && box.checked)
+    if (!row.hidden) shown++
+  })
+  levels.querySelector("[data-levels-empty]").hidden = shown > 0
+  levels.querySelector("[data-levels-list]").hidden = shown === 0
+}
+
+export const initSkillLevels = () => {
+  document.querySelectorAll("[data-skill-levels]").forEach(levels => {
+    const source = document.getElementById(levels.dataset.skillLevels)
+    if (!source) return
+    source.addEventListener("change", () => syncLevels(levels, source))
+    syncLevels(levels, source)
+  })
+}

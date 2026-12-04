@@ -24,6 +24,7 @@ defmodule LearningPath.DataCase do
       import Ecto.Changeset
       import Ecto.Query
       import LearningPath.DataCase
+      import LearningPath.ProfilesFixtures
     end
   end
 

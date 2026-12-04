@@ -19,11 +19,13 @@ defmodule LearningPathWeb.StudyPlanControllerTest do
     ids = fn names -> Enum.map(names, &elem(Skills.find_skill_by_name(&1), 1).id) end
 
     {:ok, profile} =
-      Profiles.create_profile(%{
-        "name" => "Ada",
-        "known_skill_ids" => ids.(["PHP"]),
-        "goal_skill_ids" => ids.(["Express.js"])
-      })
+      Profiles.create_profile(
+        profile_attrs(%{
+          "name" => "Ada",
+          "known_skill_ids" => ids.(["PHP"]),
+          "goal_skill_ids" => ids.(["Express.js"])
+        })
+      )
 
     {:ok, path} = Paths.create_path(profile)
     %{profile: profile, node: Enum.at(path.steps, 1)}

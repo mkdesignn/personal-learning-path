@@ -23,11 +23,13 @@ defmodule LearningPath.StudyPlansTest do
 
   setup do
     {:ok, profile} =
-      Profiles.create_profile(%{
-        "name" => "Ada",
-        "known_skill_ids" => [id("PHP")],
-        "goal_skill_ids" => [id("Express.js")]
-      })
+      Profiles.create_profile(
+        profile_attrs(%{
+          "name" => "Ada",
+          "known_skill_ids" => [id("PHP")],
+          "goal_skill_ids" => [id("Express.js")]
+        })
+      )
 
     {:ok, path} = Paths.create_path(profile)
     node = Enum.find(path.steps, &(&1.skill_id == id("Node.js")))
@@ -75,7 +77,9 @@ defmodule LearningPath.StudyPlansTest do
       get_in(Jason.decode!(body), ["contents", Access.at(0), "parts", Access.at(0), "text"])
 
     assert prompt =~ "Write a study plan for Node.js."
-    assert prompt =~ "already knows: PHP"
+    assert prompt =~ "already knows: PHP (intermediate)"
+    assert prompt =~ "4 years of experience"
+    assert prompt =~ "Their goal is a new stack: Move to the JavaScript stack."
     assert prompt =~ "builds on JavaScript"
     assert prompt =~ "After this they learn Express.js"
     refute prompt =~ "Ada"
