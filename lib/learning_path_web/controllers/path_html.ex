@@ -8,6 +8,50 @@ defmodule LearningPathWeb.PathHTML do
 
   embed_templates "path_html/*"
 
+  @doc """
+  A message after a change to the profile: `lead` (what was done), then what
+  it did to the path, if there is one.
+  """
+  def change_message(lead, nil), do: lead
+
+  def change_message(lead, %{"path_removed" => true}),
+    do: "#{lead} You now cover every goal, so your path was removed."
+
+  def change_message(lead, %{} = change), do: "#{lead} Your path changed. #{change_text(change)}"
+
+  @doc ~S"""
+  What changed on a path, in words: "Added TypeScript. Removed Node.js and
+  Express.js. 1 done step kept."
+  """
+  def change_text(%{"added" => added, "removed" => removed, "kept_done" => kept}) do
+    [
+      added != [] && "Added #{skill_names(added)}.",
+      removed != [] && "Removed #{skill_names(removed)}.",
+      kept > 0 && "#{count(kept, "done step", "done steps")} kept."
+    ]
+    |> Enum.filter(&is_binary/1)
+    |> Enum.join(" ")
+  end
+
+  defp skill_names(ids) do
+    names = for id <- ids, {:ok, skill} <- [LearningPath.Skills.fetch_skill(id)], do: skill.name
+
+    case names do
+      [one] -> one
+      _ -> "#{Enum.join(Enum.drop(names, -1), ", ")} and #{List.last(names)}"
+    end
+  end
+
+  @doc "When a path last changed, like \"on 4 Dec\"."
+  def change_date(%{"at" => at}) do
+    case DateTime.from_iso8601(at) do
+      {:ok, at, _} -> "on #{at.day} #{Calendar.strftime(at, "%b")}"
+      _ -> "recently"
+    end
+  end
+
+  def change_date(_change), do: "recently"
+
   @doc "How a step's progress state is drawn on the line."
   def line_status(:done), do: :done
   def line_status(:next), do: :next

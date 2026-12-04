@@ -216,4 +216,53 @@ defmodule LearningPath.ProfilesTest do
       assert %{skill_levels: [%{level: ["is invalid"], years: [_]}]} = errors_on(changeset)
     end
   end
+
+  describe "adding and removing gaps" do
+    defp skill_id(name), do: elem(LearningPath.Skills.find_skill_by_name(name), 1).id
+
+    defp missing(profile),
+      do: profile |> Profiles.analyze_gaps() |> Map.fetch!(:missing) |> Enum.map(& &1.skill.name)
+
+    setup do
+      {:ok, profile} =
+        Profiles.create_profile(profile_attrs(%{"goal_skill_ids" => [skill_id("Express.js")]}))
+
+      %{profile: profile}
+    end
+
+    test "adding a skill makes it a goal, with its missing parents", %{profile: profile} do
+      {:ok, profile} = Profiles.add_goal_skill(profile, skill_id("Kubernetes"))
+      assert missing(profile) == ["JavaScript", "Node.js", "Express.js", "DevOps", "Kubernetes"]
+    end
+
+    test "a skill can't be added twice or if you know it", %{profile: profile} do
+      assert {:error, _} = Profiles.add_goal_skill(profile, skill_id("Express.js"))
+
+      {:ok, profile} = Profiles.update_profile(profile, %{"known_skill_ids" => [skill_id("PHP")]})
+      assert {:error, changeset} = Profiles.add_goal_skill(profile, skill_id("PHP"))
+      assert %{goal_skill_ids: ["you already know PHP"]} = errors_on(changeset)
+    end
+
+    test "removing a goal drops it", %{profile: profile} do
+      {:ok, profile} = Profiles.add_goal_skill(profile, skill_id("Kubernetes"))
+      assert {:ok, profile, :goal_removed} = Profiles.remove_gap(profile, skill_id("Kubernetes"))
+      assert missing(profile) == ["JavaScript", "Node.js", "Express.js"]
+    end
+
+    test "removing a skill needed on the way marks it as known", %{profile: profile} do
+      assert {:ok, profile, :marked_known} = Profiles.remove_gap(profile, skill_id("Node.js"))
+      assert skill_id("Node.js") in profile.known_skill_ids
+      assert Profile.skill_level(profile, skill_id("Node.js")).level == :intermediate
+      # Knowing Node.js means knowing the JavaScript it builds on.
+      assert missing(profile) == ["Express.js"]
+    end
+
+    test "the last goal can't be removed", %{profile: profile} do
+      assert Profiles.remove_gap(profile, skill_id("Express.js")) == {:error, :last_goal}
+    end
+
+    test "a skill that isn't a gap can't be removed", %{profile: profile} do
+      assert Profiles.remove_gap(profile, skill_id("Kubernetes")) == {:error, :not_a_gap}
+    end
+  end
 end

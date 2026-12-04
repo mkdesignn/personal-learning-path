@@ -1,0 +1,66 @@
+<Layouts.app flash={@flash}>
+  <div class="mx-auto max-w-3xl">
+    <header class="flex flex-wrap items-end justify-between gap-4 pb-8">
+      <div>
+        <h1 class="text-4xl font-bold tracking-tight">Profiles</h1>
+        <p class="mt-2 text-base-content/70">
+          {count(length(@profiles), "developer", "developers")} and where they are headed.
+        </p>
+      </div>
+      <.link href={~p"/profiles/new"} id="new-profile" class="btn btn-primary">
+        <.icon name="hero-plus" class="size-4" /> New profile
+      </.link>
+    </header>
+
+    <%= if @profiles == [] do %>
+      <div
+        id="no-profiles"
+        class="rounded-box border border-dashed border-base-300 px-6 py-12 text-center"
+      >
+        <p class="font-semibold">No profiles yet</p>
+        <p class="mt-1 text-base-content/70">
+          Make the first one to see the gaps and a path to your goal.
+        </p>
+      </div>
+    <% else %>
+      <ul id="profiles" class="divide-y divide-base-300 rounded-box border border-base-300">
+        <li :for={profile <- @profiles} id={"profile-#{profile.id}"}>
+          <.link
+            href={~p"/profiles/#{profile}"}
+            class="flex items-center gap-4 px-4 py-4 transition-colors hover:bg-base-200/60"
+          >
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary">
+              {String.first(profile.name) |> String.upcase()}
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-semibold" data-name>{profile.name}</span>
+              <span class="block truncate text-sm text-base-content/60" data-goal>
+                <%= if profile.goal_kind do %>
+                  {profile.goal_description}, {String.downcase(
+                    elem(goal_kind_card(profile.goal_kind), 1)
+                  )}
+                <% else %>
+                  {count(length(profile.goal_skill_ids), "goal skill", "goal skills")}
+                <% end %>
+              </span>
+            </span>
+            <span class="hidden shrink-0 text-sm text-base-content/60 sm:block">
+              {count(length(profile.known_skill_ids), "skill", "skills")}
+            </span>
+            <span class="w-28 shrink-0 text-right" data-progress>
+              <%= if percent = path_percent(profile) do %>
+                <span class="text-sm font-semibold tabular-nums">{percent}%</span>
+                <span class="mt-1 block h-1.5 overflow-hidden rounded-full bg-base-200">
+                  <span class="block h-full rounded-full bg-primary" style={"width: #{percent}%"} />
+                </span>
+              <% else %>
+                <span class="text-sm text-base-content/50">No path yet</span>
+              <% end %>
+            </span>
+            <.icon name="hero-chevron-right-micro" class="size-4 shrink-0 text-base-content/40" />
+          </.link>
+        </li>
+      </ul>
+    <% end %>
+  </div>
+</Layouts.app>

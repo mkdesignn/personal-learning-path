@@ -29,7 +29,11 @@
     <%!-- The gap analysis drawn as a line: what you know, where you are, then
          every missing skill in order, parents first, ending at the last goal. --%>
     <%!-- The draw takes longer for a longer line, so every stop gets the same pace. --%>
-    <ol id="profile-line" style={"--draw-time: #{300 + 140 * (length(@gaps.missing) + 2)}ms"}>
+    <ol
+      id="profile-line"
+      data-animate={@animate?}
+      style={"--draw-time: #{300 + 140 * (length(@gaps.missing) + 2)}ms"}
+    >
       <.stop kind={:passed} first id="known-skills">
         <h2 class="font-semibold leading-6">What you know</h2>
         <%= if @known_skills == [] do %>
@@ -78,8 +82,49 @@
         status={if i == 0, do: :next, else: :todo}
         badge={if i == 0, do: "Start here"}
         data-gap
-      />
+      >
+        <:actions :if={!(row.goal? and @goal_count == 1)}>
+          <.form
+            for={%{}}
+            action={~p"/profiles/#{@profile}/gaps/#{row.skill.id}"}
+            method="delete"
+            data-keep-scroll
+            id={"remove-gap-#{row.skill.id}"}
+          >
+            <button class="btn btn-ghost btn-xs -ml-2 text-base-content/60 hover:text-base-content">
+              <%= if row.goal? do %>
+                <.icon name="hero-x-mark-micro" class="size-3.5" /> Remove goal
+              <% else %>
+                <.icon name="hero-check-micro" class="size-3.5" /> I know this already
+              <% end %>
+            </button>
+          </.form>
+        </:actions>
+      </.line_row>
     </ol>
+
+    <.form
+      :if={@addable_skills != []}
+      for={%{}}
+      action={~p"/profiles/#{@profile}/gaps"}
+      data-keep-scroll
+      id="add-gap-form"
+      class="mt-8 flex flex-wrap items-end gap-3 rounded-box border border-dashed border-base-300 p-4"
+    >
+      <label class="min-w-0 flex-1 basis-60">
+        <span class="block text-sm font-semibold">Add a skill to learn</span>
+        <span class="block text-sm text-base-content/60">
+          It joins your goals, with anything it builds on that you are missing.
+        </span>
+        <select id="add-gap-skill" name="skill_id" class="select mt-2 w-full" required>
+          <option value="">Pick a skill</option>
+          <option :for={skill <- @addable_skills} value={skill.id}>{skill.name}</option>
+        </select>
+      </label>
+      <button id="add-gap" class="btn btn-outline btn-primary">
+        <.icon name="hero-plus-micro" class="size-4" /> Add
+      </button>
+    </.form>
 
     <div class="mt-10 flex flex-wrap items-center gap-3 border-t border-base-300 pt-6">
       <%= cond do %>
@@ -96,6 +141,9 @@
           </.form>
         <% true -> %>
       <% end %>
+      <.link href={~p"/profiles/#{@profile}/edit"} id="edit-profile" class="btn btn-ghost btn-sm">
+        <.icon name="hero-pencil-square-micro" class="size-4" /> Edit profile
+      </.link>
       <.link href={~p"/profiles/new"} id="another-profile" class="btn btn-ghost btn-sm">
         <.icon name="hero-plus" class="size-4" /> Make another profile
       </.link>

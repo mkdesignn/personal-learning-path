@@ -3,10 +3,21 @@ defmodule LearningPath.Profiles do
   The profiles context: a developer's known skills and goal skills.
   """
 
+  import Ecto.Query
+
   alias LearningPath.Profiles.Profile
   alias LearningPath.Repo
   alias LearningPath.Skills
   alias LearningPath.Skills.GapAnalysis
+
+  @doc "Every stored profile, newest first, with its path and steps preloaded."
+  @spec list_profiles() :: [Profile.t()]
+  def list_profiles do
+    Profile
+    |> order_by(desc: :inserted_at, desc: :id)
+    |> preload(path: :steps)
+    |> Repo.all()
+  end
 
   @spec get_profile!(term()) :: Profile.t()
   def get_profile!(id), do: Repo.get!(Profile, id)
@@ -16,6 +27,65 @@ defmodule LearningPath.Profiles do
     %Profile{}
     |> Profile.changeset(attrs)
     |> Repo.insert()
+  end
+
+  @spec update_profile(Profile.t(), map()) :: {:ok, Profile.t()} | {:error, Ecto.Changeset.t()}
+  def update_profile(%Profile{} = profile, attrs) do
+    profile
+    |> Profile.changeset(attrs)
+    |> Repo.update()
+  end
+
+  @doc """
+  Adds a skill to the gaps by making it a goal. Its missing parents come with
+  it. Refused (with the changeset) if the skill is known or already a goal.
+  """
+  @spec add_goal_skill(Profile.t(), integer()) ::
+          {:ok, Profile.t()} | {:error, Ecto.Changeset.t()}
+  def add_goal_skill(%Profile{} = profile, skill_id) do
+    if skill_id in profile.goal_skill_ids do
+      {:error,
+       profile
+       |> Profile.changeset(%{})
+       |> Ecto.Changeset.add_error(:goal_skill_ids, "is already a goal")}
+    else
+      update_profile(profile, %{"goal_skill_ids" => profile.goal_skill_ids ++ [skill_id]})
+    end
+  end
+
+  @doc """
+  Takes a skill off the gaps. A goal is dropped from the goals; it stays on the
+  line only if another goal still needs it. A skill that is only needed on the
+  way can't be skipped, as the goals need it, so removing it means you already
+  know it: it moves to your known skills.
+  """
+  @spec remove_gap(Profile.t(), integer()) ::
+          {:ok, Profile.t(), :goal_removed | :marked_known}
+          | {:error, :last_goal | :not_a_gap | Ecto.Changeset.t()}
+  def remove_gap(%Profile{} = profile, skill_id) do
+    missing_ids = profile |> analyze_gaps() |> Map.fetch!(:missing) |> Enum.map(& &1.skill.id)
+
+    cond do
+      skill_id in profile.goal_skill_ids and length(profile.goal_skill_ids) == 1 ->
+        {:error, :last_goal}
+
+      skill_id in profile.goal_skill_ids ->
+        with {:ok, profile} <-
+               update_profile(profile, %{
+                 "goal_skill_ids" => List.delete(profile.goal_skill_ids, skill_id)
+               }),
+             do: {:ok, profile, :goal_removed}
+
+      skill_id in missing_ids ->
+        with {:ok, profile} <-
+               update_profile(profile, %{
+                 "known_skill_ids" => profile.known_skill_ids ++ [skill_id]
+               }),
+             do: {:ok, profile, :marked_known}
+
+      true ->
+        {:error, :not_a_gap}
+    end
   end
 
   @spec change_profile(Profile.t(), map()) :: Ecto.Changeset.t()

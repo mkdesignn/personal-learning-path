@@ -1,4 +1,5 @@
-// Keeps the path page steady when a step is marked as done or undone.
+// Keeps the path page steady when a step is marked as done or undone, and the
+// profile page steady when a gap is added or removed.
 // The form posts and the page reloads, which would put you back at the top.
 // Instead the scroll position is saved before the post, put back at once after
 // the reload, and then the page glides to the step to work on next, or to the
@@ -27,10 +28,12 @@ export const initPathProgress = () => {
   })
 
   const saved = sessionStorage.getItem(KEY)
-  if (saved === null || !document.getElementById("path-line")) return
+  if (saved === null) return
   sessionStorage.removeItem(KEY)
 
   window.scrollTo({top: Number(saved), behavior: "instant"})
+  // On the profile page, staying in place is enough.
+  if (!document.getElementById("path-line")) return
 
   const plan = new URLSearchParams(location.search).get("plan")
   const next = plan

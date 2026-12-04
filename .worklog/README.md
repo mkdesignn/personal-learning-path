@@ -181,6 +181,17 @@
 - **Choice:** `embeds_many :skill_levels` (skill, level, years) next to `known_skill_ids`, plus `experience_years`, `goal_kind` (role, project or stack) and `goal_description`. The form shows a level row for each ticked skill. The level of the skill a step builds on changes its hours, and the Gemini prompt gets levels, experience and the goal.
 - **Why:** levels only matter with their profile, so an embed keeps them in one row, checked by one changeset, with no joins. Keeping `known_skill_ids` meant gap analysis did not change. Levels in the estimate make them do something, not just get stored.
 - **Agent's role:** I asked if the brief was met. The agent checked every row of the brief against the app, found two more gaps (adding or removing gaps, path changes), and wrote the schema, form, tests and a shared profile fixture.
+- **Commits:** `f215964`
+- **Looking back:**
+
+
+### D18. Gaps can be added or removed, and the path follows without losing progress
+- **When:** day 1. **Area:** domain logic, interface
+- **Context:** the brief asks that skills can be added to or removed from the gaps, and that the progress check says what happens if the path changes. The path was a fixed snapshot and profiles could not be edited.
+- **Options considered:** freeze the path and ignore later changes; build a new path and lose progress; rebuild the path and carry over each step's done state and study plan by skill.
+- **Choice:** adding a skill makes it a goal, with its missing parents. Removing a goal drops it; removing a skill needed on the way moves it to your known skills, since the goals still need it. Edit profile and every gap change rebuild the path in one transaction, keep done steps and plans by skill, and save what changed on the path. The path page shows it. A Profiles page lists every stored user.
+- **Why:** a step is identified by its skill, so carrying over by skill keeps progress through any change. "I know this already" is the honest meaning of removing a needed skill, and the graph stays consistent.
+- **Agent's role:** I pointed at the brief's lines on adding, removing and path changes. The agent wrote the rebuild, the gap rules, the pages and 21 tests, and caught a crash when a cleared field was trimmed, plus the line redrawing after a gap change.
 - **Commits:**
 - **Looking back:**
 

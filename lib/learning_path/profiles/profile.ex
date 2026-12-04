@@ -28,6 +28,8 @@ defmodule LearningPath.Profiles.Profile do
     field :goal_description, :string
     field :goal_skill_ids, {:array, :integer}, default: []
 
+    has_one :path, LearningPath.Paths.Path
+
     timestamps(type: :utc_datetime)
   end
 
@@ -57,8 +59,8 @@ defmodule LearningPath.Profiles.Profile do
       :goal_description
     ])
     |> cast_embed(:skill_levels, with: &SkillLevel.changeset/2)
-    |> update_change(:name, &String.trim/1)
-    |> update_change(:goal_description, &String.trim/1)
+    |> update_change(:name, &trim/1)
+    |> update_change(:goal_description, &trim/1)
     |> validate_required([:name, :experience_years, :goal_kind, :goal_description],
       message: "can't be blank"
     )
@@ -162,6 +164,10 @@ defmodule LearningPath.Profiles.Profile do
   end
 
   defp to_ids(_ids), do: []
+
+  # Clearing a field on edit gives a nil change, which String.trim/1 refuses.
+  defp trim(nil), do: nil
+  defp trim(text), do: String.trim(text)
 
   defp blank_to_nil(""), do: nil
   defp blank_to_nil(value), do: value

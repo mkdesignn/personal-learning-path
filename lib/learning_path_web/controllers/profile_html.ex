@@ -269,6 +269,12 @@ defmodule LearningPathWeb.ProfileHTML do
   def goal_kind_card(:stack),
     do: {"hero-arrows-right-left", "A new stack", "Like PHP to JavaScript"}
 
+  @doc "Percent done of a profile's path, or nil when it has no path yet."
+  def path_percent(%Profile{path: %LearningPath.Paths.Path{} = path}),
+    do: LearningPath.Paths.progress(path).percent
+
+  def path_percent(_profile), do: nil
+
   @doc "Years as a developer, as a sentence."
   def experience_text(1), do: "1 year as a developer."
   def experience_text(years), do: "#{years} years as a developer."

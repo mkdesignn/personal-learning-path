@@ -95,6 +95,80 @@ defmodule LearningPath.Paths do
     end
   end
 
+  ## Changes
+
+  @carried_fields [:completed_at, :study_plan, :study_plan_source]
+
+  @doc """
+  Rebuilds a profile's path after the profile changed, keeping the progress.
+
+  The steps are worked out again from the profile. A step whose skill was on
+  the old path keeps its done state and study plan; new skills come in as new
+  steps, and skills no longer needed drop out. What changed is saved on the
+  path as `last_change`, when skills were added or removed.
+
+  Returns `{:ok, nil, nil}` when the profile has no path, and
+  `{:ok, nil, change}` when nothing is left to learn, so the path is removed.
+  """
+  @spec sync_path(Profile.t()) ::
+          {:ok, Path.t() | nil, map() | nil} | {:error, term()}
+  def sync_path(%Profile{} = profile) do
+    case get_path_for_profile(profile) do
+      nil -> {:ok, nil, nil}
+      path -> rebuild(path, plan_steps(profile))
+    end
+  end
+
+  defp rebuild(path, new_steps) do
+    old = Map.new(path.steps, &{&1.skill_id, &1})
+    new_ids = Enum.map(new_steps, & &1.skill_id)
+
+    steps =
+      Enum.map(new_steps, fn step ->
+        old_step = old[step.skill_id]
+        carried = Map.new(@carried_fields, &{&1, old_step && Map.get(old_step, &1)})
+        step |> Map.merge(carried) |> Map.put(:path_id, path.id)
+      end)
+
+    change = %{
+      "added" => Enum.reject(new_ids, &Map.has_key?(old, &1)),
+      "removed" => path.steps |> Enum.map(& &1.skill_id) |> Enum.reject(&(&1 in new_ids)),
+      "kept_done" => Enum.count(steps, &(&1[:completed_at] != nil)),
+      "at" => DateTime.utc_now(:second) |> DateTime.to_iso8601()
+    }
+
+    changed? = change["added"] != [] or change["removed"] != []
+
+    Multi.new()
+    |> Multi.delete_all(:old_steps, where(Step, path_id: ^path.id))
+    |> then(fn multi ->
+      if steps == [] do
+        Multi.delete(multi, :path, path)
+      else
+        multi
+        |> Multi.insert_all(:steps, Step, steps)
+        |> Multi.update(
+          :path,
+          Ecto.Changeset.change(path,
+            total_hours: steps |> Enum.map(& &1.hours) |> Enum.sum(),
+            last_change: if(changed?, do: change, else: path.last_change)
+          )
+        )
+      end
+    end)
+    |> Repo.transaction()
+    |> case do
+      {:ok, _} when steps == [] ->
+        {:ok, nil, Map.put(change, "path_removed", true)}
+
+      {:ok, %{path: path}} ->
+        {:ok, Repo.preload(path, :steps, force: true), if(changed?, do: change)}
+
+      {:error, _op, reason, _changes} ->
+        {:error, reason}
+    end
+  end
+
   ## Progress
 
   @doc """

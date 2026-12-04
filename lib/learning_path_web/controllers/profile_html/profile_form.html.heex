@@ -1,10 +1,10 @@
 <Layouts.app flash={@flash}>
   <.header>
-    Your skill profile
-    <:subtitle>Tell us where you are now and where you want to go.</:subtitle>
+    {@heading}
+    <:subtitle>{@subheading}</:subtitle>
   </.header>
 
-  <.form for={@form} id="profile-form" action={~p"/profiles"} class="space-y-12">
+  <.form for={@form} id="profile-form" action={@action} method={@method} class="space-y-12">
     <section id="about-you" class="space-y-4">
       <h2 class="text-xl font-semibold">About you</h2>
       <div class="grid gap-x-4 sm:grid-cols-[1fr_13rem]">
@@ -52,6 +52,9 @@
       />
     </section>
 
-    <.button id="save-profile" variant="primary">Save profile</.button>
+    <div class="flex flex-wrap items-center gap-3">
+      <.button id="save-profile" variant="primary">{@submit_label}</.button>
+      <.link :if={@cancel_to} href={@cancel_to} id="cancel-edit" class="btn btn-ghost">Cancel</.link>
+    </div>
   </.form>
 </Layouts.app>

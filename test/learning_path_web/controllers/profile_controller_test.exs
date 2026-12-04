@@ -7,6 +7,45 @@ defmodule LearningPathWeb.ProfileControllerTest do
   @mysql 5
   @postgres 14
 
+  describe "GET /profiles" do
+    test "says so when there are no profiles", %{conn: conn} do
+      doc = conn |> get(~p"/profiles") |> html_response(200) |> LazyHTML.from_document()
+      assert doc |> LazyHTML.query("#no-profiles") |> Enum.count() == 1
+    end
+
+    test "lists every profile with its goal and path progress", %{conn: conn} do
+      {:ok, ada} =
+        LearningPath.Profiles.create_profile(
+          profile_attrs(%{
+            "name" => "Ada",
+            "goal_kind" => "role",
+            "goal_description" => "Backend developer",
+            "goal_skill_ids" => [@postgres]
+          })
+        )
+
+      {:ok, _path} = LearningPath.Paths.create_path(ada)
+
+      {:ok, grace} =
+        LearningPath.Profiles.create_profile(
+          profile_attrs(%{"name" => "Grace", "goal_skill_ids" => [@postgres]})
+        )
+
+      doc = conn |> get(~p"/profiles") |> html_response(200) |> LazyHTML.from_document()
+
+      assert doc |> LazyHTML.query("#profiles > li") |> Enum.count() == 2
+
+      assert doc |> LazyHTML.query("#profile-#{ada.id} [data-goal]") |> LazyHTML.text() =~
+               "Backend developer, a role"
+
+      assert doc |> LazyHTML.query("#profile-#{ada.id} [data-progress]") |> LazyHTML.text() =~
+               "0%"
+
+      assert doc |> LazyHTML.query("#profile-#{grace.id} [data-progress]") |> LazyHTML.text() =~
+               "No path yet"
+    end
+  end
+
   test "GET /profiles/new shows the form", %{conn: conn} do
     html = conn |> get(~p"/profiles/new") |> html_response(200)
     doc = LazyHTML.from_document(html)
@@ -118,6 +157,67 @@ defmodule LearningPathWeb.ProfileControllerTest do
     assert doc
            |> LazyHTML.query(~s(#profile_goal_skill_ids[data-excludes="profile_known_skill_ids"]))
            |> Enum.count() == 1
+  end
+
+  describe "editing a profile" do
+    test "the form is filled in", %{conn: conn} do
+      {:ok, profile} =
+        LearningPath.Profiles.create_profile(
+          profile_attrs(%{
+            "known_skill_ids" => [@mysql],
+            "skill_levels" => %{"#{@mysql}" => %{"level" => "advanced"}},
+            "goal_skill_ids" => [@postgres]
+          })
+        )
+
+      doc =
+        conn
+        |> get(~p"/profiles/#{profile}/edit")
+        |> html_response(200)
+        |> LazyHTML.from_document()
+
+      assert doc
+             |> LazyHTML.query(~s(#profile-form input[name="_method"][value="put"]))
+             |> Enum.count() == 1
+
+      assert doc |> LazyHTML.query("#profile_known_skill_ids_#{@mysql}[checked]") |> Enum.count() ==
+               1
+
+      assert doc
+             |> LazyHTML.query(~s(#level-row-#{@mysql} input[value="advanced"][checked]))
+             |> Enum.count() == 1
+
+      assert doc |> LazyHTML.query("#cancel-edit") |> Enum.count() == 1
+    end
+
+    test "saving rebuilds the path and keeps what is done", %{conn: conn} do
+      {:ok, profile} =
+        LearningPath.Profiles.create_profile(profile_attrs(%{"goal_skill_ids" => [@postgres]}))
+
+      {:ok, path} = LearningPath.Paths.create_path(profile)
+      {:ok, _} = LearningPath.Paths.set_step_done(path, hd(path.steps).id, true)
+
+      conn =
+        put(conn, ~p"/profiles/#{profile}",
+          profile: %{goal_skill_ids: ["#{@postgres}", "#{@mysql}"], goal_description: "Data work"}
+        )
+
+      assert redirected_to(conn) == ~p"/profiles/#{profile}"
+
+      assert Phoenix.Flash.get(conn.assigns.flash, :info) ==
+               "Profile saved. Your path changed. Added MySQL. 1 done step kept."
+
+      assert LearningPath.Profiles.get_profile!(profile.id).goal_description == "Data work"
+    end
+
+    test "errors show on the form", %{conn: conn} do
+      {:ok, profile} =
+        LearningPath.Profiles.create_profile(profile_attrs(%{"goal_skill_ids" => [@postgres]}))
+
+      conn = put(conn, ~p"/profiles/#{profile}", profile: %{goal_description: ""})
+      doc = conn |> html_response(422) |> LazyHTML.from_document()
+      assert doc |> LazyHTML.query("#profile-form") |> LazyHTML.text() =~ "can't be blank"
+    end
   end
 
   describe "GET /profiles/:id shows the gap analysis" do

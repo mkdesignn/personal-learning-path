@@ -44,6 +44,18 @@
           <% end %>
         </p>
       </div>
+      <div
+        :if={@path.last_change}
+        id="path-changes"
+        class="mt-6 flex items-start gap-3 rounded-box border border-secondary/60 bg-secondary/10 px-4 py-3 text-sm"
+      >
+        <.icon name="hero-arrow-path" class="mt-0.5 size-5 shrink-0" />
+        <p>
+          <span class="font-semibold">Your path changed {change_date(@path.last_change)}.</span>
+          {change_text(@path.last_change)}
+          <.link href={~p"/profiles/#{@profile}"} class="link">See your gaps</.link>
+        </p>
+      </div>
     </header>
 
     <%!-- Same line as the profile page. Done steps turn grey, and the yellow

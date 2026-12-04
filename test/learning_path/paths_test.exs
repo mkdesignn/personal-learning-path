@@ -219,4 +219,75 @@ defmodule LearningPath.PathsTest do
     assert hours_for.("intermediate") == 15
     assert hours_for.("advanced") == 10
   end
+
+  describe "sync_path/1, when the profile changes" do
+    defp names(path), do: Enum.map(path.steps, &elem(Skills.fetch_skill(&1.skill_id), 1).name)
+
+    setup do
+      profile = profile([], ["Express.js"])
+      {:ok, path} = Paths.create_path(profile)
+      js = Enum.find(path.steps, &(&1.skill_id == id("JavaScript")))
+      {:ok, path} = Paths.set_step_done(path, js.id, true)
+      %{profile: profile, path: path}
+    end
+
+    test "a new goal adds steps and keeps what is done", %{profile: profile} do
+      {:ok, profile} = Profiles.add_goal_skill(profile, id("TypeScript"))
+
+      assert {:ok, path, change} = Paths.sync_path(profile)
+      assert names(path) == ["JavaScript", "Node.js", "Express.js", "TypeScript"]
+      assert change["added"] == [id("TypeScript")]
+      assert change["removed"] == []
+      assert change["kept_done"] == 1
+      assert path.last_change == change
+      assert %{done_steps: 1, next_step: %{skill_id: next}} = Paths.progress(path)
+      assert next == id("Node.js")
+    end
+
+    test "a removed goal drops its steps", %{profile: profile} do
+      {:ok, profile} = Profiles.add_goal_skill(profile, id("TypeScript"))
+      {:ok, _path, _} = Paths.sync_path(profile)
+      {:ok, profile, :goal_removed} = Profiles.remove_gap(profile, id("Express.js"))
+
+      assert {:ok, path, change} = Paths.sync_path(profile)
+      assert names(path) == ["JavaScript", "TypeScript"]
+      assert change["removed"] == [id("Node.js"), id("Express.js")]
+      assert Paths.progress(path).done_steps == 1
+    end
+
+    test "a study plan stays with its step", %{profile: profile, path: path} do
+      node = Enum.find(path.steps, &(&1.skill_id == id("Node.js")))
+      plan = %{"summary" => "s", "focus" => ["a", "b"], "project" => "p", "done_when" => "d"}
+
+      node
+      |> Ecto.Changeset.change(study_plan: plan, study_plan_source: "gemini")
+      |> Repo.update!()
+
+      {:ok, profile} = Profiles.add_goal_skill(profile, id("TypeScript"))
+      {:ok, path, _} = Paths.sync_path(profile)
+
+      assert Enum.find(path.steps, &(&1.skill_id == id("Node.js"))).study_plan == plan
+    end
+
+    test "no change in skills leaves last_change alone", %{profile: profile} do
+      assert {:ok, path, nil} = Paths.sync_path(profile)
+      assert path.last_change == nil
+    end
+
+    test "nothing left to learn removes the path", %{profile: profile} do
+      {:ok, profile} =
+        Profiles.update_profile(profile, %{
+          "known_skill_ids" => [id("Express.js")],
+          "goal_skill_ids" => [id("Node.js")]
+        })
+
+      assert {:ok, nil, %{"removed" => removed}} = Paths.sync_path(profile)
+      assert length(removed) == 3
+      assert Paths.get_path_for_profile(profile) == nil
+    end
+
+    test "a profile without a path has nothing to sync" do
+      assert Paths.sync_path(profile([], ["Express.js"])) == {:ok, nil, nil}
+    end
+  end
 end

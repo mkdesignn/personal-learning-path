@@ -42,6 +42,9 @@ defmodule LearningPathWeb.Layouts do
           <span class="text-lg font-bold tracking-tight">Learning Path</span>
         </.link>
         <div class="flex items-center gap-2">
+          <.link href={~p"/profiles"} id="nav-profiles" class="btn btn-ghost btn-sm">
+            Profiles
+          </.link>
           <.link href={~p"/profiles/new"} id="nav-new-profile" class="btn btn-ghost btn-sm">
             New profile
           </.link>
