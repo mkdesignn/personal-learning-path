@@ -1,5 +1,4 @@
 # Work log
-
 ## About your build
 
 | | |
@@ -11,7 +10,6 @@
 | Extensions built, if any | |
 
 ## Decisions
-
 ### D1. Build in Elixir and Rust together
 - **When:** day 1. **Area:** architecture. **Commits:** `cf70aab`
 - **Context:** my distance is "far", so I can pick Rust or Elixir. Each is good at a different part of this service. **Options considered:** Elixir only; Rust only; Elixir app with a Rust core called through Rustler; two separate services talking over HTTP.
@@ -186,6 +184,14 @@
 - **Choice:** 5, 10 or 20 hours a week, picked with three buttons and saved on the path (`hours_per_week`, default 10). The page shows the finish date and weeks left. A finished path shows the skills learned, the days from building the path to the last tick, the hours, and the goal it covers, with a link to add more skills.
 - **Why:** three paces cover a side project, a steady habit and full focus, and are easy to show in a video. A set list is easy to check and test. The pace belongs to the path, as a new path may come at a different time in your life.
 - **Agent's role:** I asked what else the page needs. The agent proposed this with an LLM readiness check and a finish moment, advised against course links Gemini might invent, and wrote it with 5 tests.
+- **Looking back:**
+
+### D23. One command to run it anywhere: Docker and run.sh
+- **When:** day 1. **Area:** delivery. **Commits:**
+- **Context:** running the app needed Elixir and Erlang at the right versions, internet for packages and asset tools, and sometimes a C compiler for SQLite. A judge without Elixir, or on Windows, would be stuck before seeing a page. **Options considered:** better setup notes only; a Docker image with a script; a hosted demo.
+- **Choice:** the standard Phoenix release Dockerfile, adapted for SQLite: the database and a session secret made on the first start live in a volume, so data survives restarts and nobody has to make a secret. `./run.sh` checks Docker, builds, and serves on localhost:4000, passing `GEMINI_API_KEY` by name only, so without it the app runs on fallback plans. `.tool-versions` pins Elixir and Erlang for running without Docker.
+- **Why:** Docker is the one thing most judges already have. A release image runs the app as it would run for real, with migrations at start. A hosted demo would need a server and a Gemini key on it, and could be down on judging day.
+- **Agent's role:** I asked if it would run on a new system. The agent listed what a new machine needs, built the image, and drove a whole profile, path, tick and plan in a fresh container.
 - **Looking back:**
 
 ## Anything else

@@ -1,0 +1,26 @@
+#!/bin/sh
+# Starts the app in the Docker image: everything it needs that is not in the
+# image lives in /data, a volume, so it survives restarts.
+#
+# - The SQLite database: /data/learning_path.db.
+# - The secret that signs sessions: made once on the first start and kept in
+#   /data, so nobody has to make one and logins survive a restart.
+#
+# Then the server starts. The app migrates the database itself when it runs as
+# a release (Ecto.Migrator in LearningPath.Application).
+set -eu
+
+cd -P -- "$(dirname -- "$0")"
+
+export DATABASE_PATH="${DATABASE_PATH:-/data/learning_path.db}"
+
+if [ -z "${SECRET_KEY_BASE:-}" ]; then
+  secret_file=/data/secret_key_base
+  if [ ! -s "$secret_file" ]; then
+    (umask 077 && openssl rand -base64 48 | tr -d '\n' > "$secret_file")
+  fi
+  SECRET_KEY_BASE="$(cat "$secret_file")"
+  export SECRET_KEY_BASE
+fi
+
+exec ./server

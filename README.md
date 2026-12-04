@@ -11,9 +11,25 @@ You enter your current skills and a goal. The service shows which skills you're 
 - `priv/data/skills.json`: the skill graph from the challenge starter kit
 - `.worklog/README.md`: decision log
 
-## Run it locally
+## Run it with Docker (easiest)
 
-You need Elixir 1.18+ (with Erlang/OTP).
+You only need [Docker](https://docs.docker.com/get-docker/), running.
+
+```sh
+./run.sh                           # http://localhost:4000
+GEMINI_API_KEY=your-key ./run.sh   # the same, with study plans by Gemini
+PORT=8080 ./run.sh                 # on another port
+```
+
+The first build takes a few minutes. Your data is kept in the Docker volume
+`learning-path-data` between runs; `docker volume rm learning-path-data`
+starts over. Without a Gemini key everything works, and study plans come from
+the skill graph.
+
+## Run it without Docker
+
+You need Elixir 1.20 and Erlang/OTP 29 (`.tool-versions` has the exact
+versions, for asdf or mise).
 
 ```sh
 mix setup        # deps, database, assets
