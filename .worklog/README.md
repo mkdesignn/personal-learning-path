@@ -105,6 +105,20 @@
 - **Choice:** two list columns, `known_skill_ids` and `goal_skill_ids`, stored as JSON arrays in SQLite. The changeset drops duplicates, needs at least one goal, and rejects ids that are not in the graph.
 - **Why:** there is no skills table to join with, and gap analysis takes plain lists of ids, so lists need no conversion. Picking skills from the graph keeps ids valid. Trade-off: SQL can't easily ask "who knows MySQL", which this app doesn't need.
 - **Agent's role:** the agent proposed the list columns and wrote the schema, form and tests. Testing showed an empty goal list was accepted, because `validate_length` skips fields that did not change, so the goal check now reads the final value.
+- **Commits:** `3e5939e`
+- **Looking back:**
+
+---
+
+### D8. Skill cards with logos and search, logos stored in the repo
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** the first form was a dense list of 100 plain checkboxes, which was hard to scan. I asked for an icon per skill, a search, and more space.
+- **Options considered:** brand icons from Simple Icons; logos from Devicon; letter badges with no icon set. For loading: a CDN, a build-time dependency, or SVG files stored in `priv/static`.
+- **Choice:** Devicon logos for 72 skills, stored as SVG files in `priv/static/images/skills/` with the MIT license next to them. The other 28 skills are ideas without a logo (Agile, RAG, QA), so they get a hero icon. Cards show the logo, the name and what the skill builds on. A small script in `assets/js/skill_picker.js` filters the cards and counts the selected ones.
+- **Why:** Devicon is made for developer tools and has logos for skills this graph uses a lot, like Java, Azure and AWS. The rules allow no outside scripts or links in the layout, and stored files need no build step. The cards stay plain checkboxes, so the form works without JavaScript. Trade-off: the mapping from skill name to logo is kept by hand, so a test checks that every skill has an icon and every file exists.
+- **Agent's role:** the agent compared the icon sets, wrote the mapping, the cards and the script, and checked them in a real browser. I picked the direction.
 - **Commits:**
 - **Looking back:**
 

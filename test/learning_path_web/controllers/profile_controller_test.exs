@@ -13,6 +13,10 @@ defmodule LearningPathWeb.ProfileControllerTest do
 
     assert doc |> LazyHTML.query("#profile-form") |> Enum.count() == 1
     assert doc |> LazyHTML.query("#profile_goal_skill_ids_#{@postgres}") |> Enum.count() == 1
+    assert doc |> LazyHTML.query("#profile_known_skill_ids_search") |> Enum.count() == 1
+
+    assert doc |> LazyHTML.query(~s(img[src="/images/skills/postgresql.svg"])) |> Enum.count() ==
+             2
   end
 
   test "POST /profiles saves the profile and shows it", %{conn: conn} do

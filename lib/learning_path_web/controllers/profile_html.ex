@@ -4,10 +4,15 @@ defmodule LearningPathWeb.ProfileHTML do
   """
   use LearningPathWeb, :html
 
+  alias LearningPathWeb.SkillIcons
+
   embed_templates "profile_html/*"
 
   @doc """
-  A grid of checkboxes, one per skill, for a field that holds a list of skill ids.
+  Searchable skill cards with checkboxes, for a field that holds a list of skill ids.
+
+  The search box and the selected count are filled in by `assets/js/skill_picker.js`.
+  Without JavaScript the cards still work as plain checkboxes.
   """
   attr :field, Phoenix.HTML.FormField, required: true
   attr :skills, :list, required: true
@@ -16,40 +21,110 @@ defmodule LearningPathWeb.ProfileHTML do
 
   def skill_picker(assigns) do
     selected = assigns.field.value |> List.wrap() |> MapSet.new(&to_string/1)
+    names = Map.new(assigns.skills, &{&1.id, &1.name})
 
     # Not `used_input?/1`: an empty checkbox group sends no param at all, and its
     # error must still show. Changeset forms only carry errors after a submit.
     assigns =
       assign(assigns,
         selected: selected,
+        parent_names: names,
         errors: Enum.map(assigns.field.errors, &translate_error/1)
       )
 
     ~H"""
-    <fieldset id={@field.id} class="fieldset">
-      <legend class="fieldset-legend text-base">{@label}</legend>
-      <p :if={@hint} class="text-sm text-base-content/70 mb-2">{@hint}</p>
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-4 gap-y-1">
-        <label
-          :for={skill <- @skills}
-          class="flex items-center gap-2 text-sm cursor-pointer rounded px-1 py-0.5 hover:bg-base-200"
-        >
-          <input
-            type="checkbox"
-            id={"#{@field.id}_#{skill.id}"}
-            name={@field.name <> "[]"}
-            value={skill.id}
-            checked={MapSet.member?(@selected, to_string(skill.id))}
-            class="checkbox checkbox-sm"
-          />
-          {skill.name}
-        </label>
+    <fieldset id={@field.id} class="space-y-3" data-skill-picker>
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <legend class="text-base font-semibold">{@label}</legend>
+          <p :if={@hint} class="text-sm text-base-content/70">{@hint}</p>
+        </div>
+        <span class="badge badge-ghost" data-selected-count>
+          {MapSet.size(@selected)} selected
+        </span>
       </div>
-      <p :for={msg <- @errors} class="mt-1.5 flex gap-2 items-center text-sm text-error">
+
+      <label class="input w-full">
+        <.icon name="hero-magnifying-glass" class="size-4 opacity-60" />
+        <input
+          type="search"
+          id={"#{@field.id}_search"}
+          placeholder="Search, for example python or react"
+          autocomplete="off"
+          aria-label={"Search #{@label}"}
+          data-skill-search
+        />
+      </label>
+
+      <div class="max-h-[28rem] overflow-y-auto rounded-box border border-base-300 p-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <label
+            :for={skill <- @skills}
+            data-skill-card
+            data-search={search_text(skill, @parent_names)}
+            class={[
+              "group flex items-center gap-3 rounded-xl border border-base-300 bg-base-100 p-3",
+              "cursor-pointer transition duration-150 hover:-translate-y-0.5 hover:shadow-sm",
+              "hover:border-primary/40 has-checked:border-primary has-checked:bg-primary/5",
+              "has-focus-visible:ring-2 has-focus-visible:ring-primary/50"
+            ]}
+          >
+            <input
+              type="checkbox"
+              id={"#{@field.id}_#{skill.id}"}
+              name={@field.name <> "[]"}
+              value={skill.id}
+              checked={MapSet.member?(@selected, to_string(skill.id))}
+              class="sr-only"
+            />
+            <.skill_icon name={skill.name} />
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-medium">{skill.name}</span>
+              <span :if={skill.parent_id} class="block truncate text-xs text-base-content/60">
+                builds on {@parent_names[skill.parent_id]}
+              </span>
+            </span>
+            <.icon
+              name="hero-check-circle-solid"
+              class="size-5 shrink-0 text-primary opacity-0 transition group-has-checked:opacity-100"
+            />
+          </label>
+        </div>
+        <p data-skill-empty hidden class="py-6 text-center text-sm text-base-content/60">
+          No skills match your search.
+        </p>
+      </div>
+
+      <p :for={msg <- @errors} class="flex gap-2 items-center text-sm text-error">
         <.icon name="hero-exclamation-circle" class="size-5" />
         {msg}
       </p>
     </fieldset>
     """
+  end
+
+  @doc "A skill's logo on a light tile, or a hero icon when it has no logo."
+  attr :name, :string, required: true
+
+  def skill_icon(assigns) do
+    assigns = assign(assigns, :icon, SkillIcons.for_name(assigns.name))
+
+    ~H"""
+    <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white ring-1 ring-base-300">
+      <%= case @icon do %>
+        <% {:logo, file} -> %>
+          <img src={~p"/images/skills/#{file}"} alt="" class="size-6" loading="lazy" />
+        <% {:hero, hero} -> %>
+          <.icon name={hero} class="size-5 text-neutral-600" />
+      <% end %>
+    </span>
+    """
+  end
+
+  defp search_text(skill, parent_names) do
+    [skill.name, parent_names[skill.parent_id]]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join(" ")
+    |> String.downcase()
   end
 end
