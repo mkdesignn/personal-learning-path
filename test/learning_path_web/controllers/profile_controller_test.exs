@@ -54,15 +54,19 @@ defmodule LearningPathWeb.ProfileControllerTest do
     assert doc |> LazyHTML.query("#profile_goal_skill_ids_#{@postgres}") |> Enum.count() == 1
     assert doc |> LazyHTML.query("#profile_known_skill_ids_search") |> Enum.count() == 1
 
-    # Two pickers and the level list.
+    # One card in each picker.
     assert doc |> LazyHTML.query(~s(img[src="/images/skills/postgresql.svg"])) |> Enum.count() ==
-             3
+             2
 
     postgres_cards = ~s([data-terms*="|postgres|"][data-parent="SQL"])
     assert doc |> LazyHTML.query(postgres_cards) |> Enum.count() == 2
 
-    # Levels for every skill, hidden until the skill is ticked, and the goal kinds.
-    assert doc |> LazyHTML.query("#skill-levels [data-level-row][hidden]") |> Enum.count() > 90
+    # No level rows until a skill is ticked: the page copies the template row.
+    assert doc |> LazyHTML.query("[data-levels-list] [data-level-row]") |> Enum.count() == 0
+
+    assert doc |> LazyHTML.query("#skill-levels template[data-level-template]") |> Enum.count() ==
+             1
+
     assert doc |> LazyHTML.query("#profile_experience_years") |> Enum.count() == 1
     assert doc |> LazyHTML.query("#profile_goal_description") |> Enum.count() == 1
 
@@ -133,9 +137,9 @@ defmodule LearningPathWeb.ProfileControllerTest do
     assert doc |> LazyHTML.query("#profile_known_skill_ids_#{@mysql}[checked]") |> Enum.count() ==
              1
 
-    # Its level row is shown, the others stay hidden.
-    assert doc |> LazyHTML.query("#level-row-#{@mysql}:not([hidden])") |> Enum.count() == 1
-    assert doc |> LazyHTML.query("[data-level-row]:not([hidden])") |> Enum.count() == 1
+    # Only the ticked skill has a level row.
+    assert doc |> LazyHTML.query("[data-levels-list] #level-row-#{@mysql}") |> Enum.count() == 1
+    assert doc |> LazyHTML.query("[data-levels-list] [data-level-row]") |> Enum.count() == 1
 
     # The goal fields that are missing say so.
     assert doc |> LazyHTML.query("#profile_goal_kind") |> LazyHTML.text() =~ "can't be blank"

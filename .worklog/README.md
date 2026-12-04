@@ -17,7 +17,6 @@
 - **Why:** Rust holds the pure logic (skill graph, gap analysis, path order), which is easy to type and test. Elixir holds the parts that can fail, like LLM calls, where supervisors and timeouts give a clean fallback. One app means one command to run it. Trade-off: a crash inside a NIF can take down the VM, so the Rust side stays small and returns `Result`s instead of panicking.
 - **Agent's role:** the agent laid out the split and scaffolded both sides. I chose to use both languages.
 - **Looking back:** replaced by D3 on day 1. The organizers said the five core capabilities must be in one stack, so this split doesn't fit the rules.
-
 ### D2. Server-rendered HTML pages without LiveView
 - **When:** day 1. **Area:** interface. **Commits:** `cf70aab`
 - **Context:** the five capabilities have to be shown in a 3-minute screen recording. **Options considered:** JSON API with curl; CLI; Phoenix LiveView; plain Phoenix controllers with HEEx templates.
@@ -25,7 +24,6 @@
 - **Why:** pages are easier to follow in a video than curl output. I chose not to use LiveView to keep the request flow simple and close to what I know. SQLite means no database server to install. Trade-off: no live updates without a page reload.
 - **Agent's role:** I couldn't decide on the interface, so the agent proposed this one and I accepted.
 - **Looking back:**
-
 ### D3. Core in Elixir only, Rust only for extensions
 - **When:** day 1. **Area:** architecture. **Commits:** `206c33f`
 - **Context:** the kick-off video says "pick one stack", and the organizers then said the five core capabilities must be in one stack from my distance. Anything on top can be in any stack. They later confirmed that using both is fine, but the submission form takes one stack, and it should be the one the core is built in. So the form says Elixir. **Options considered:** keep the Rust core and ask for an exception; move all core logic to Elixir and drop Rust; move core logic to Elixir and use Rust only for an extension.
@@ -33,7 +31,6 @@
 - **Why:** it keeps the entry within the rules, and judges score idiomatic code in one stack. Removing the crate now costs almost nothing because it only held a test function. Trade-off: the graph logic is written in Elixir instead of Rust, which is fine for 100 skills.
 - **Agent's role:** the agent read the kick-off video slides, flagged the "pick one stack" rule, and paused before writing Rust logic. I got the clarification from the organizers. The agent then removed the crate and Rustler.
 - **Looking back:**
-
 ### D4. Keep the skill graph in memory, not in the database
 - **When:** day 1. **Area:** data. **Commits:** `f061537`
 - **Context:** every gap analysis reads the 100-skill graph from the starter kit. The graph never changes while the app runs. **Options considered:** seed it into a database table and query it; load it into a GenServer or Agent; load it once at boot into `:persistent_term`.
@@ -41,7 +38,6 @@
 - **Why:** reads are free and need no process, so there's no bottleneck and nothing to crash. Validation at boot (no duplicate ids, no missing parents, no cycles) means a broken file stops the app at start instead of giving wrong paths later. Trade-off: changing the graph needs a restart, and the database can't join on skill names.
 - **Agent's role:** the agent proposed the three options and wrote the loader and its tests. I accepted the in-memory choice.
 - **Looking back:**
-
 ### D5. Gap analysis rules: parents first, known parents implied, hints from what you know
 - **When:** day 1. **Area:** domain logic. **Commits:** `41ab93d`
 - **Context:** the skill graph only has names and parents. The gap list needs a sensible order and should say what makes a step easier. **Options considered:** a flat list of goal skills minus known skills; adding missing parents and ordering parents first; a full weighted graph search.
@@ -49,7 +45,6 @@
 - **Why:** it matches how people learn and is easy to explain on screen. The "builds on" hint is what the learning path will use to shorten time estimates and show what can be skipped. A weighted search would be overkill for a graph at most 3 levels deep.
 - **Agent's role:** the agent wrote the rules and tests. Running a real example showed SQL listed as missing for someone who knows MySQL, so we added the implied-parents rule and made a sibling hint win over a parent hint.
 - **Looking back:** on day 1 the gaps page showed "Node.js: similar to Vue.js". A parent you ticked now beats a sibling (D12).
-
 ### D6. Project CLAUDE.md as the agent's rulebook, sessions run from the repo
 - **When:** day 1. **Area:** agent setup. **Commits:** `7708b2b`
 - **Context:** the rules (Elixir-only core, work log trailers, no secrets) kept coming up in conversation, and the first session was started from another project folder, so its log mixes in unrelated context. **Options considered:** repeat the rules in each prompt; rely on the Phoenix-generated `AGENTS.md` alone; add a project `CLAUDE.md` that imports `AGENTS.md` and adds the hackathon rules.
@@ -57,7 +52,6 @@
 - **Why:** rules in a file apply to every session and can be reviewed in git. Trade-off: the file has to be kept in sync when a decision changes a rule.
 - **Agent's role:** the agent noticed the first session's log was stored under another project and proposed the file. I asked for it to be added.
 - **Looking back:**
-
 ### D7. A profile stores skill ids as lists, checked against the graph
 - **When:** day 1. **Area:** data. **Commits:** `3e5939e`
 - **Context:** a profile needs the skills a developer knows and the goal skills they want. The skills themselves live in memory, not in the database (D4). **Options considered:** a join table with one row per profile and skill; two list columns on the profile; free text names matched later.
@@ -65,7 +59,6 @@
 - **Why:** there is no skills table to join with, and gap analysis takes plain lists of ids, so lists need no conversion. Picking skills from the graph keeps ids valid. Trade-off: SQL can't easily ask "who knows MySQL", which this app doesn't need.
 - **Agent's role:** the agent proposed the list columns and wrote the schema, form and tests. Testing showed an empty goal list was accepted, because `validate_length` skips fields that did not change, so the goal check now reads the final value.
 - **Looking back:**
-
 ### D8. Skill cards with logos and search, logos stored in the repo
 - **When:** day 1. **Area:** interface. **Commits:** `34b00a7`
 - **Context:** the first form was a dense list of 100 plain checkboxes, which was hard to scan. I asked for an icon per skill, a search, and more space. **Options considered:** brand icons from Simple Icons; logos from Devicon; letter badges with no icon set. For loading: a CDN, a build-time dependency, or SVG files stored in `priv/static`.
@@ -73,7 +66,6 @@
 - **Why:** Devicon is made for developer tools and has logos for skills this graph uses a lot, like Java, Azure and AWS. The rules allow no outside scripts or links in the layout, and stored files need no build step. The cards stay plain checkboxes, so the form works without JavaScript. Trade-off: the mapping from skill name to logo is kept by hand, so a test checks that every skill has an icon and every file exists.
 - **Agent's role:** the agent compared the icon sets, wrote the mapping, the cards and the script, and checked them in a real browser. I picked the direction.
 - **Looking back:**
-
 ### D9. Skill search forgives spelling, versions, aliases and typos
 - **When:** day 1. **Area:** interface. **Commits:** `0896ec7`
 - **Context:** people write the same skill in many ways: Vue.js, vue, Vuejs, Vue3. A plain text match missed most of them. **Options considered:** a fuzzy search library; matching on the server; a small scoring function in the browser plus a hand-kept alias list.
@@ -81,7 +73,6 @@
 - **Why:** 100 skills is small enough to score on every key press, so a library or a round trip adds nothing. Aliases cover what no spelling rule can guess. Trade-off: the alias list is kept by hand.
 - **Agent's role:** the agent wrote the rules and tried 25 spellings in a real browser. That showed `s3` also finding "MS 365", which led to the short-word rule.
 - **Looking back:**
-
 ### D10. A goal skill can't be a skill you already know
 - **When:** day 1. **Area:** domain logic. **Commits:** `8c5abd4`
 - **Context:** the form let you tick the same skill as known and as a goal, which makes no sense and would give an empty step. **Options considered:** allow it and let gap analysis mark it as covered; hide known skills in the goal list only; hide them and also refuse it on the server.
@@ -89,7 +80,6 @@
 - **Why:** the screen stops the mistake early, and the server is the one place the rule can't be skipped. Hiding implied parents too would surprise people, since they never ticked SQL.
 - **Agent's role:** I spotted the problem while using the form. The agent wrote the rule, the script and the tests, and checked it in a real browser.
 - **Looking back:**
-
 ### D11. A transit map look, and notifications that close on their own
 - **When:** day 1. **Area:** interface. **Commits:** `2a64f20`
 - **Context:** the pages still used the Phoenix starter theme, and the profile page was a plain list. Notifications stayed until clicked, and their close button needs LiveView, which this app doesn't use. **Options considered:** keep the starter theme and adjust colours; a generic dashboard look; a look taken from the product itself.
@@ -97,7 +87,6 @@
 - **Why:** a learning path is a route, so the picture explains the product without words, and the path page can add stops to the same line. The timer bar's CSS animation drives the close, so pausing on hover needs no extra code.
 - **Agent's role:** I asked for a better theme and a timer. The agent proposed the transit idea, built it, and checked light mode, dark mode and the timer in a real browser.
 - **Looking back:** grey for done steps fought the progress bar, which fills green as you finish, so the colours were swapped: green is what you have (known skills, done steps), grey what is left. The transit look stays.
-
 ### D12. Gap analysis shown as stops on the profile line
 - **When:** day 1. **Area:** domain logic, interface. **Commits:** `3e3ebef`
 - **Context:** gap analysis worked but no page showed it. It also needs to stay apart from the learning path, which adds time estimates and progress. **Options considered:** a separate gaps page with a table; gaps grouped by goal; the missing skills as stops on the profile line.
@@ -105,7 +94,6 @@
 - **Why:** the line reads in the same order you would learn, and the path page can add estimates and progress to the same stops. The hint change came from seeing "Node.js: similar to Vue.js" on the page: under JavaScript, siblings are different tools, while under SQL they are alike.
 - **Agent's role:** the agent wrote the context function, the page and the tests, spotted the wrong hint in a browser screenshot, and proposed the new order.
 - **Looking back:**
-
 ### D13. Gaps drawn as a branching line, drawn in on load
 - **When:** day 1. **Area:** interface. **Commits:** `0138de5`
 - **Context:** the flat list didn't show which skill unlocks which. I asked for a hierarchy and some motion on the line. **Options considered:** indent only; nested lists; a tree flattened into rows with the connectors worked out on the server.
@@ -113,7 +101,6 @@
 - **Why:** rows keep the lines exact at any depth with plain CSS and no client code. The tree is core logic, so it lives in Elixir with tests.
 - **Agent's role:** the agent wrote the tree, the rows and the animation, checked them on desktop and phone, and named all unlocked skills after seeing "Needed first for Express.js" on a step that Next.js needs too.
 - **Looking back:** the first version clipped each row on its own, which left gaps in the line and cut the tops of names. One mask over the whole line fixed both.
-
 ### D14. A learning path is a saved snapshot of the gaps, with rule-based hours
 - **When:** day 1. **Area:** domain logic, data. **Commits:** `c8ffa08`
 - **Context:** the path has to give an order and a size for each step, and tomorrow's progress check needs a list that stays put. **Options considered:** work the path out on every page view; save it as rows; ask the LLM for estimates.
@@ -121,7 +108,6 @@
 - **Why:** a saved list lets progress be ticked off without the order changing. A plain rule is quick, testable and easy to explain, and the LLM feature can add detail later with this as its fallback. The profile and path pages share `LineComponents`, so both draw the same line.
 - **Agent's role:** the agent proposed the snapshot and the rule, wrote the context, pages and tests, and checked the flow in a browser.
 - **Looking back:**
-
 ### D15. Progress is ticked step by step, in learning order
 - **When:** day 1. **Area:** domain logic, interface. **Commits:** `438126f`, `6f8d5d1`
 - **Context:** the progress check needs a clear next step, and a reload after each tick must not lose your place on the page. **Options considered:** tick any step in any order; tick only open steps, undo anything with a cascade; tick only open steps, undo from the bottom of a branch up.
@@ -129,7 +115,6 @@
 - **Why:** the order is the point of a path, so the rules keep it. No cascade means one click never wipes several steps. Hours show real progress better than step counts.
 - **Agent's role:** the agent wrote the rules, pages and tests. While I tested it, I found that undo on an early step failed with only an error, the line colours didn't match, grey stops were see-through, and the page jumped after a tick. The agent traced each and fixed it.
 - **Looking back:**
-
 ### D16. The agent feature writes a study plan per step, with a graph fallback
 - **When:** day 1. **Area:** agent feature, reliability. **Commits:** `4823f1f`, `bc1d727`
 - **Context:** the brief asks for an LLM feature, and judges test what happens when the call fails. The rest of the app must not depend on it. **Options considered:** let Gemini build the whole path; let Gemini only add text to the gaps page; a study plan per step, asked for with a button.
@@ -137,7 +122,6 @@
 - **Why:** the path and its order stay rule-based and testable, so Gemini adds detail but can't break anything. A button means one call when you want it, not one per page view. Every failure has a test with a stubbed Gemini (`Req.Test`), so no test calls the network.
 - **Agent's role:** the agent proposed the feature and the failure list, wrote the client, fallback, pages and 20 tests, and checked the busy state and both themes in a browser. It found Req was missing from the deps and that the line redrew after a plan.
 - **Looking back:** the first real call showed `gemini-2.5-flash` was retired and Google often answers 503 when busy, so the default moved to `gemini-3.5-flash-lite` and busy answers are retried. The feature was easy to miss and its effect was not visible, so the path page now points to it, and each Gemini plan has a "Without AI" switch that shows the plan from the skill graph for the same step.
-
 ### D17. Levels and years per skill, and a goal in your own words
 - **When:** day 1. **Area:** data, domain logic. **Commits:** `f215964`
 - **Context:** the brief asks the profile to store skills, levels, experience and a goal (a role, a project or a new stack). We only stored skill ids and goal skills. I spotted this when I read the brief again. **Options considered:** a `profile_skills` table with a row per skill; a JSON map of levels; an `embeds_many` of levels on the profile.
@@ -145,7 +129,6 @@
 - **Why:** levels only matter with their profile, so an embed keeps them in one row, checked by one changeset, with no joins. Keeping `known_skill_ids` meant gap analysis did not change. Levels in the estimate make them do something, not just get stored.
 - **Agent's role:** I asked if the brief was met. The agent checked every row of the brief against the app, found two more gaps (adding or removing gaps, path changes), and wrote the schema, form, tests and a shared profile fixture.
 - **Looking back:**
-
 ### D18. Gaps can be added or removed, and the path follows without losing progress
 - **When:** day 1. **Area:** domain logic, interface. **Commits:** `408095e`, `a8e7bb6`
 - **Context:** the brief asks that skills can be added to or removed from the gaps, and that the progress check says what happens if the path changes. The path was a fixed snapshot and profiles could not be edited. **Options considered:** freeze the path and ignore later changes; build a new path and lose progress; rebuild the path and carry over each step's done state and study plan by skill.
@@ -153,7 +136,6 @@
 - **Why:** a step is identified by its skill, so carrying over by skill keeps progress through any change. "I know this already" is the honest meaning of removing a needed skill, and the graph stays consistent.
 - **Agent's role:** I pointed at the brief's lines on adding, removing and path changes. The agent wrote the rebuild, the gap rules, the pages and 21 tests, and caught a crash when a cleared field was trimmed, plus the line redrawing after a gap change.
 - **Looking back:** one change was not enough to show "what happens if the path changes": the box now says when "Up next" moved, and the path keeps its last 5 changes (`changes` replaced `last_change`).
-
 ### D19. LLM calls behind a behaviour, with Gemini as the one provider
 - **When:** day 1. **Area:** architecture, agent feature. **Commits:** `27e66cb`
 - **Context:** I asked if the app works with AIs other than Gemini. It did not: the study plan code called the Gemini client directly, and the time limit lived inside that client. **Options considered:** keep one Gemini module; add Claude and OpenAI clients now; a `LearningPath.LLM` behaviour with Gemini as its only provider.
@@ -161,7 +143,6 @@
 - **Why:** the failure rules the judges test are written once, so a new provider can't skip them. Adding one is a module and a config line. I did not add a second provider: the brief needs one LLM, and each provider needs its own failure tests.
 - **Agent's role:** the agent showed what was tied to Gemini, proposed the behaviour, and wrote it with tests that use a fake provider. It also found the copied helpers.
 - **Looking back:**
-
 ### D20. Friendly error pages, and an expired form goes back instead of crashing
 - **When:** day 1. **Area:** interface, security. **Commits:** `81c9b02`
 - **Context:** a form sent after a server restart showed Phoenix's `InvalidCSRFTokenError` page. In dev the session secret is new on every start, so this happens often. The 404 and 500 pages were plain text. **Options considered:** keep the error page; turn off the CSRF check; catch the error, change nothing, and go back to the form's page with a message.
@@ -169,7 +150,6 @@
 - **Why:** the CSRF check stays on, so nothing is saved without a valid token, and the user only clicks again on a fresh page. Checking the host keeps the redirect from sending people to another site.
 - **Agent's role:** I reported the crash page. The agent found the cause, wrote the rescue, the pages and 5 tests, and checked a stale form, the retry and both themes in a browser.
 - **Looking back:**
-
 ### D21. Years as a developer change the hours of every step
 - **When:** day 1. **Area:** domain logic. **Commits:** `0c1bcfc`
 - **Context:** the profile stored years of experience, but only Gemini used them, so a junior and a senior got the same hours. I asked if experience should change the hours. **Options considered:** leave hours to the skill level alone; use the years per skill; one factor from years as a developer on every step.
@@ -177,7 +157,6 @@
 - **Why:** experience speeds up learning any new skill, even one unrelated to what you know, which the level factor can't see. The steps are small and capped, so the estimate stays rough and believable. Years per skill stay for Gemini, as levels already cover how well you know a skill.
 - **Agent's role:** the agent showed that years did nothing outside Gemini, proposed the table, and wrote it with tests through the whole path.
 - **Looking back:**
-
 ### D22. Your own pace with a finish date, and an end to the path
 - **When:** day 1. **Area:** domain logic, interface. **Commits:** `bf3309f`
 - **Context:** the path page turned hours into weeks at a fixed 10 hours a week, and a finished path only said "Path complete". "What comes next" was a step, never a date. **Options considered:** keep 10 hours; a free number of hours; a few set paces saved on the path.
@@ -185,13 +164,19 @@
 - **Why:** three paces cover a side project, a steady habit and full focus, and are easy to show in a video. A set list is easy to check and test. The pace belongs to the path, as a new path may come at a different time in your life.
 - **Agent's role:** I asked what else the page needs. The agent proposed this with an LLM readiness check and a finish moment, advised against course links Gemini might invent, and wrote it with 5 tests.
 - **Looking back:**
-
 ### D23. One command to run it anywhere: Docker and run.sh
-- **When:** day 1. **Area:** delivery. **Commits:**
+- **When:** day 1. **Area:** delivery. **Commits:** `13d5d0d`
 - **Context:** running the app needed Elixir and Erlang at the right versions, internet for packages and asset tools, and sometimes a C compiler for SQLite. A judge without Elixir, or on Windows, would be stuck before seeing a page. **Options considered:** better setup notes only; a Docker image with a script; a hosted demo.
 - **Choice:** the standard Phoenix release Dockerfile, adapted for SQLite: the database and a session secret made on the first start live in a volume, so data survives restarts and nobody has to make a secret. `./run.sh` checks Docker, builds, and serves on localhost:4000, passing `GEMINI_API_KEY` by name only, so without it the app runs on fallback plans. `.tool-versions` pins Elixir and Erlang for running without Docker.
 - **Why:** Docker is the one thing most judges already have. A release image runs the app as it would run for real, with migrations at start. A hosted demo would need a server and a Gemini key on it, and could be down on judging day.
 - **Agent's role:** I asked if it would run on a new system. The agent listed what a new machine needs, built the image, and drove a whole profile, path, tick and plan in a fresh container.
+- **Looking back:**
+### D24. Draw level rows only for the skills you pick
+- **When:** day 1. **Area:** performance. **Commits:**
+- **Context:** I asked to improve performance. The agent measured first: pages render in 1 to 6 ms with 3 queries and no N+1, assets are compressed and cached, and a study plan waits 1 to 5 seconds on Gemini. The new profile form drew a hidden level row for all 100 skills (3,156 elements), and every save sent 100 levels the server then dropped. **Options considered:** keep the hidden rows; draw rows only for picked skills, with a template row the page copies; turn down Gemini's thinking to speed up plans.
+- **Choice:** rows only for skills already picked, plus one `<template>` row that `skill_picker.js` copies with the skill's id, name and logo when you tick a skill, and removes when you untick it.
+- **Why:** the form drops to 1,657 elements and a save sends only the levels you set. Without JavaScript the rows of ticked skills still show. Gemini's thinking setting was timed on 6 real plans at three levels and made no difference: the slow plans were Gemini busy (503) or rate limited (429), so that change was left out.
+- **Agent's role:** the agent measured each layer, found the hidden rows, timed the Gemini option before rejecting it, and checked the new rows in a browser, including what the form sends.
 - **Looking back:**
 
 ## Anything else

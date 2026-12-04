@@ -523,4 +523,20 @@ defmodule LearningPathWeb.CoreComponents do
   def translate_errors(errors, field) when is_list(errors) do
     for {^field, {msg, opts}} <- errors, do: translate_error({msg, opts})
   end
+
+  @doc """
+  Classes for one option in a row of options, like Beginner / Intermediate /
+  Advanced. Put the options in a `inline-flex rounded-field border` box. The
+  picked option is filled in: a radio inside it is checked, or it has
+  `aria-pressed="true"`.
+  """
+  def segment_class do
+    [
+      "relative cursor-pointer rounded-[calc(var(--radius-field)-2px)] px-2.5 py-1",
+      "text-base-content/70 transition-colors hover:text-base-content",
+      "has-checked:bg-primary has-checked:text-primary-content",
+      "aria-pressed:bg-primary aria-pressed:text-primary-content",
+      "has-focus-visible:ring-2 has-focus-visible:ring-primary/50"
+    ]
+  end
 end

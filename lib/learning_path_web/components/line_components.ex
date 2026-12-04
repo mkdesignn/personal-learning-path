@@ -47,11 +47,14 @@ defmodule LearningPathWeb.LineComponents do
     assigns = assign(assigns, :icon, SkillIcons.for_name(assigns.name))
 
     ~H"""
-    <span class={[
-      "flex shrink-0 items-center justify-center bg-white ring-1 ring-base-300",
-      @size == :md && "size-9 rounded-lg",
-      @size == :sm && "size-6 rounded-full"
-    ]}>
+    <span
+      data-skill-icon
+      class={[
+        "flex shrink-0 items-center justify-center bg-white ring-1 ring-base-300",
+        @size == :md && "size-9 rounded-lg",
+        @size == :sm && "size-6 rounded-full"
+      ]}
+    >
       <%= case @icon do %>
         <% {:logo, file} -> %>
           <img

@@ -185,16 +185,43 @@ export const initSkillPickers = () => {
   })
 }
 
-// Shows a level row only for skills ticked in the picker it belongs to.
+// A level row for a skill ticked on the page, copied from the <template> in
+// ProfileHTML.skill_levels/1, with the skill's id, name and logo filled in.
+const newLevelRow = (levels, card) => {
+  const id = card.querySelector("input[type=checkbox]").value
+  const name = card.querySelector("[data-card-name]").textContent.trim()
+  const template = levels.querySelector("template[data-level-template]")
+  const row = template.content.firstElementChild.cloneNode(true)
+
+  row.id = `level-row-${id}`
+  row.dataset.levelRow = id
+  row.querySelectorAll("[name]").forEach(input => (input.name = input.name.replace("__ID__", id)))
+  row.querySelectorAll("[aria-label]").forEach(el =>
+    el.setAttribute("aria-label", el.getAttribute("aria-label").replace("__NAME__", name)),
+  )
+  row.querySelector("[data-level-name]").textContent = name
+  row.querySelector("[data-level-icon]").replaceChildren(card.querySelector("[data-skill-icon]").cloneNode(true))
+  return row
+}
+
+// One row for each skill ticked in the picker, in the order they were ticked.
+// Unticking drops the row, so its level is not sent with the form.
 const syncLevels = (levels, source) => {
-  let shown = 0
-  levels.querySelectorAll("[data-level-row]").forEach(row => {
-    const box = source.querySelector(`input[type=checkbox][value="${row.dataset.levelRow}"]`)
-    row.hidden = !(box && box.checked)
-    if (!row.hidden) shown++
+  const list = levels.querySelector("[data-levels-list]")
+  const ticked = new Set()
+
+  source.querySelectorAll("input[type=checkbox]:checked").forEach(box => {
+    ticked.add(box.value)
+    if (!list.querySelector(`[data-level-row="${box.value}"]`)) {
+      list.append(newLevelRow(levels, box.closest("[data-skill-card]")))
+    }
   })
-  levels.querySelector("[data-levels-empty]").hidden = shown > 0
-  levels.querySelector("[data-levels-list]").hidden = shown === 0
+  list.querySelectorAll("[data-level-row]").forEach(row => {
+    if (!ticked.has(row.dataset.levelRow)) row.remove()
+  })
+
+  levels.querySelector("[data-levels-empty]").hidden = ticked.size > 0
+  list.hidden = ticked.size === 0
 }
 
 export const initSkillLevels = () => {
