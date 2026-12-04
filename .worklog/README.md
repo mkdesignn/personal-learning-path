@@ -13,7 +13,6 @@
 ## Decisions
 
 ### D1. Build in Elixir and Rust together
-
 - **When:** day 1
 - **Area:** architecture
 - **Context:** my distance is "far", so I can pick Rust or Elixir. Each is good at a different part of this service.
@@ -24,10 +23,7 @@
 - **Commits:** `cf70aab`
 - **Looking back:** replaced by D3 on day 1. The organizers said the five core capabilities must be in one stack, so this split doesn't fit the rules.
 
----
-
 ### D2. Server-rendered HTML pages without LiveView
-
 - **When:** day 1
 - **Area:** interface
 - **Context:** the five capabilities have to be shown in a 3-minute screen recording.
@@ -38,10 +34,7 @@
 - **Commits:** `cf70aab`
 - **Looking back:**
 
----
-
 ### D3. Core in Elixir only, Rust only for extensions
-
 - **When:** day 1
 - **Area:** architecture
 - **Context:** the kick-off video says "pick one stack", and the organizers then said the five core capabilities must be in one stack from my distance. Anything on top can be in any stack. They later confirmed that using both is fine, but the submission form takes one stack, and it should be the one the core is built in. So the form says Elixir.
@@ -52,10 +45,7 @@
 - **Commits:** `206c33f`
 - **Looking back:**
 
----
-
 ### D4. Keep the skill graph in memory, not in the database
-
 - **When:** day 1
 - **Area:** data
 - **Context:** every gap analysis reads the 100-skill graph from the starter kit. The graph never changes while the app runs.
@@ -66,10 +56,7 @@
 - **Commits:** `f061537`
 - **Looking back:**
 
----
-
 ### D5. Gap analysis rules: parents first, known parents implied, hints from what you know
-
 - **When:** day 1
 - **Area:** domain logic
 - **Context:** the skill graph only has names and parents. The gap list needs a sensible order and should say what makes a step easier.
@@ -80,10 +67,7 @@
 - **Commits:** `41ab93d`
 - **Looking back:** on day 1 the gaps page showed "Node.js: similar to Vue.js". A parent you ticked now beats a sibling (D12).
 
----
-
 ### D6. Project CLAUDE.md as the agent's rulebook, sessions run from the repo
-
 - **When:** day 1
 - **Area:** agent setup
 - **Context:** the rules (Elixir-only core, work log trailers, no secrets) kept coming up in conversation, and the first session was started from another project folder, so its log mixes in unrelated context.
@@ -94,10 +78,7 @@
 - **Commits:** `7708b2b`
 - **Looking back:**
 
----
-
 ### D7. A profile stores skill ids as lists, checked against the graph
-
 - **When:** day 1
 - **Area:** data
 - **Context:** a profile needs the skills a developer knows and the goal skills they want. The skills themselves live in memory, not in the database (D4).
@@ -108,10 +89,7 @@
 - **Commits:** `3e5939e`
 - **Looking back:**
 
----
-
 ### D8. Skill cards with logos and search, logos stored in the repo
-
 - **When:** day 1
 - **Area:** interface
 - **Context:** the first form was a dense list of 100 plain checkboxes, which was hard to scan. I asked for an icon per skill, a search, and more space.
@@ -122,10 +100,7 @@
 - **Commits:** `34b00a7`
 - **Looking back:**
 
----
-
 ### D9. Skill search forgives spelling, versions, aliases and typos
-
 - **When:** day 1
 - **Area:** interface
 - **Context:** people write the same skill in many ways: Vue.js, vue, Vuejs, Vue3. A plain text match missed most of them.
@@ -136,10 +111,7 @@
 - **Commits:** `0896ec7`
 - **Looking back:**
 
----
-
 ### D10. A goal skill can't be a skill you already know
-
 - **When:** day 1
 - **Area:** domain logic
 - **Context:** the form let you tick the same skill as known and as a goal, which makes no sense and would give an empty step.
@@ -150,10 +122,7 @@
 - **Commits:** `8c5abd4`
 - **Looking back:**
 
----
-
 ### D11. A transit map look, and notifications that close on their own
-
 - **When:** day 1
 - **Area:** interface
 - **Context:** the pages still used the Phoenix starter theme, and the profile page was a plain list. Notifications stayed until clicked, and their close button needs LiveView, which this app doesn't use.
@@ -164,10 +133,7 @@
 - **Commits:** `2a64f20`
 - **Looking back:**
 
----
-
 ### D12. Gap analysis shown as stops on the profile line
-
 - **When:** day 1
 - **Area:** domain logic, interface
 - **Context:** gap analysis worked but no page showed it. It also needs to stay apart from the learning path, which adds time estimates and progress.
@@ -178,10 +144,7 @@
 - **Commits:** `3e3ebef`
 - **Looking back:**
 
----
-
 ### D13. Gaps drawn as a branching line, drawn in on load
-
 - **When:** day 1
 - **Area:** interface
 - **Context:** the flat list didn't show which skill unlocks which. I asked for a hierarchy and some motion on the line.
