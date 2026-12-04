@@ -76,6 +76,16 @@
           </ol>
         </details>
       </div>
+      <p id="agent-hint" class="mt-6 flex items-start gap-2 text-sm text-base-content/70">
+        <.icon name="hero-sparkles-micro" class="mt-0.5 size-4 shrink-0 text-primary" />
+        <span>
+          Each step can get a study plan written by {LearningPath.LLM.name()} for you, from what you know, your levels and your goal.
+          Press <span class="font-semibold text-base-content">Get a study plan</span>
+          on a step, then switch to
+          <span class="font-semibold text-base-content">Without AI</span>
+          to see the plan everyone would get.
+        </span>
+      </p>
     </header>
 
     <%!-- Same line as the profile page. Done steps turn grey, and the yellow
@@ -155,6 +165,7 @@
             profile={@profile}
             step={row.step}
             open={to_string(row.step.position) == @open_plan}
+            graph_plan={@graph_plans[row.step.id]}
           />
         </:actions>
       </.line_row>

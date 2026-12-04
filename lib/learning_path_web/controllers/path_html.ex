@@ -105,16 +105,27 @@ defmodule LearningPathWeb.PathHTML do
     """
   end
 
-  @doc "A step's saved study plan, folded away unless `open`."
+  @doc """
+  A step's saved study plan, folded away unless `open`.
+
+  When the language model wrote it and `graph_plan` is given, a switch shows
+  the plan the same step gets without AI, so the difference can be seen. The
+  switch is two radio buttons and a CSS rule in app.css, no JavaScript.
+  """
   attr :profile, :map, required: true
   attr :step, :map, required: true
   attr :open, :boolean, default: false
+  attr :graph_plan, :map, default: nil
 
   def study_plan(assigns) do
+    gemini? = assigns.step.study_plan_source == "gemini"
+
     assigns =
       assign(assigns,
         plan: assigns.step.study_plan,
-        gemini?: assigns.step.study_plan_source == "gemini"
+        gemini?: gemini?,
+        compare?: gemini? and is_map(assigns.graph_plan),
+        llm: LearningPath.LLM.name()
       )
 
     ~H"""
@@ -127,45 +138,86 @@ defmodule LearningPathWeb.PathHTML do
       <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
         <.icon name="hero-book-open-micro" class="size-4 text-primary" /> Study plan
         <span class="font-normal text-base-content/60">
-          {if @gemini?, do: "written by #{LearningPath.LLM.name()}", else: "from the skill graph"}
+          {if @gemini?, do: "written by #{@llm}", else: "from the skill graph"}
         </span>
         <.icon
           name="hero-chevron-down-micro"
           class="ml-auto size-4 text-base-content/50 transition-transform group-open:rotate-180"
         />
       </summary>
-      <div class="space-y-4 border-t border-base-300 px-4 pt-3 pb-4 text-sm">
-        <p data-plan-summary>{@plan["summary"]}</p>
-        <div>
-          <h3 class="font-semibold">Focus on</h3>
-          <ol class="mt-1 list-decimal space-y-1 pl-5 marker:text-base-content/50">
-            <li :for={item <- @plan["focus"]}>{item}</li>
-          </ol>
+      <div class="space-y-4 border-t border-base-300 px-4 pt-3 pb-4 text-sm" data-compare={@compare?}>
+        <div
+          :if={@compare?}
+          role="radiogroup"
+          aria-label="Which plan to show"
+          class="inline-flex rounded-field border border-base-300 p-0.5 text-xs"
+        >
+          <label
+            :for={{value, label} <- [{"ai", "With #{@llm}"}, {"graph", "Without AI"}]}
+            class="cursor-pointer rounded-[calc(var(--radius-field)-2px)] px-2.5 py-1 font-medium text-base-content/70 transition-colors hover:text-base-content has-checked:bg-primary has-checked:text-primary-content has-focus-visible:ring-2 has-focus-visible:ring-primary/50"
+          >
+            <input
+              type="radio"
+              class="sr-only"
+              name={"compare-#{@step.position}"}
+              value={value}
+              checked={value == "ai"}
+              data-compare-input={value}
+              id={"compare-#{@step.position}-#{value}"}
+            />
+            {label}
+          </label>
         </div>
-        <div>
-          <h3 class="font-semibold">Build this</h3>
-          <p class="mt-1">{@plan["project"]}</p>
+        <div data-pane="ai" class="space-y-4">
+          <p :if={@compare?} class="text-xs text-base-content/60">
+            Written for you, from what you know, your levels, your experience and your goal.
+          </p>
+          <.plan_body plan={@plan} />
         </div>
-        <div>
-          <h3 class="font-semibold">You are ready when</h3>
-          <p class="mt-1">{@plan["done_when"]}</p>
+        <div :if={@compare?} data-pane="graph" class="space-y-4">
+          <p class="text-xs text-base-content/60">
+            What every developer at this step gets without AI: fixed sentences filled in from the skill graph.
+          </p>
+          <.plan_body plan={@graph_plan} />
         </div>
         <div
           :if={!@gemini?}
           class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-base-200 px-3 py-2"
         >
           <p class="text-base-content/70">
-            {LearningPath.LLM.name()} could not write this one, so it was built from the skill graph.
+            {@llm} could not write this one, so it was built from the skill graph.
           </p>
           <.plan_button
             profile={@profile}
             step={@step}
-            label={"Ask #{LearningPath.LLM.name()} again"}
+            label={"Ask #{@llm} again"}
             class="btn btn-ghost btn-xs text-primary"
           />
         </div>
       </div>
     </details>
+    """
+  end
+
+  attr :plan, :map, required: true
+
+  defp plan_body(assigns) do
+    ~H"""
+    <p data-plan-summary>{@plan["summary"]}</p>
+    <div>
+      <h3 class="font-semibold">Focus on</h3>
+      <ol class="mt-1 list-decimal space-y-1 pl-5 marker:text-base-content/50">
+        <li :for={item <- @plan["focus"]}>{item}</li>
+      </ol>
+    </div>
+    <div>
+      <h3 class="font-semibold">Build this</h3>
+      <p class="mt-1">{@plan["project"]}</p>
+    </div>
+    <div>
+      <h3 class="font-semibold">You are ready when</h3>
+      <p class="mt-1">{@plan["done_when"]}</p>
+    </div>
     """
   end
 end

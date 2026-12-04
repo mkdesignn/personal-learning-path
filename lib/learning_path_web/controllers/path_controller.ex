@@ -5,6 +5,7 @@ defmodule LearningPathWeb.PathController do
   alias LearningPath.Paths.Estimate
   alias LearningPath.Profiles
   alias LearningPath.Skills
+  alias LearningPath.StudyPlans
 
   def create(conn, %{"profile_id" => profile_id}) do
     profile = Profiles.get_profile!(profile_id)
@@ -57,7 +58,8 @@ defmodule LearningPathWeb.PathController do
           animate?: is_nil(conn.params["step"]) and is_nil(conn.params["plan"]),
           changed_position: conn.params["step"],
           # Coming back from asking for a study plan: show it open.
-          open_plan: conn.params["plan"]
+          open_plan: conn.params["plan"],
+          graph_plans: graph_plans(profile, path)
         )
     end
   end
@@ -89,4 +91,12 @@ defmodule LearningPathWeb.PathController do
 
   defp builds_on_kind("parent"), do: :parent
   defp builds_on_kind("sibling"), do: :sibling
+
+  # For every plan the language model wrote, the plan the same step gets
+  # without it, to show side by side.
+  defp graph_plans(profile, path) do
+    for step <- path.steps, step.study_plan_source == "gemini", into: %{} do
+      {step.id, StudyPlans.graph_plan(profile, path.steps, step)}
+    end
+  end
 end
