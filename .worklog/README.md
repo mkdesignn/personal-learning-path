@@ -172,7 +172,7 @@
 - **Agent's role:** I asked if it would run on a new system. The agent listed what a new machine needs, built the image, and drove a whole profile, path, tick and plan in a fresh container.
 - **Looking back:**
 ### D24. Draw level rows only for the skills you pick
-- **When:** day 1. **Area:** performance. **Commits:**
+- **When:** day 1. **Area:** performance. **Commits:** `6f9a874`
 - **Context:** I asked to improve performance. The agent measured first: pages render in 1 to 6 ms with 3 queries and no N+1, assets are compressed and cached, and a study plan waits 1 to 5 seconds on Gemini. The new profile form drew a hidden level row for all 100 skills (3,156 elements), and every save sent 100 levels the server then dropped. **Options considered:** keep the hidden rows; draw rows only for picked skills, with a template row the page copies; turn down Gemini's thinking to speed up plans.
 - **Choice:** rows only for skills already picked, plus one `<template>` row that `skill_picker.js` copies with the skill's id, name and logo when you tick a skill, and removes when you untick it.
 - **Why:** the form drops to 1,657 elements and a save sends only the levels you set. Without JavaScript the rows of ticked skills still show. Gemini's thinking setting was timed on 6 real plans at three levels and made no difference: the slow plans were Gemini busy (503) or rate limited (429), so that change was left out.
