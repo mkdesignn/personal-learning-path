@@ -45,20 +45,12 @@ defmodule LearningPath.Profiles.Profile do
     Enum.find(levels || [], &(&1.skill_id == skill_id))
   end
 
-  @doc false
+  @doc "The whole profile, as the profile form sends it."
   def changeset(profile, attrs) do
     attrs = levels_for_known_skills(profile, attrs)
 
     profile
-    |> cast(attrs, [
-      :name,
-      :known_skill_ids,
-      :goal_skill_ids,
-      :experience_years,
-      :goal_kind,
-      :goal_description
-    ])
-    |> cast_embed(:skill_levels, with: &SkillLevel.changeset/2)
+    |> cast(attrs, [:name, :experience_years, :goal_kind, :goal_description])
     |> update_change(:name, &trim/1)
     |> update_change(:goal_description, &trim/1)
     |> validate_required([:name, :experience_years, :goal_kind, :goal_description],
@@ -67,6 +59,23 @@ defmodule LearningPath.Profiles.Profile do
     |> validate_length(:name, max: 80)
     |> validate_length(:goal_description, max: 160)
     |> validate_number(:experience_years, greater_than_or_equal_to: 0, less_than_or_equal_to: 50)
+    |> cast_skills(attrs)
+  end
+
+  @doc """
+  Only the known skills, their levels and the goal skills, for adding or
+  removing a gap. Other fields are not checked, so a profile saved before a
+  field became required can still change its gaps.
+  """
+  def skills_changeset(profile, attrs) do
+    attrs = levels_for_known_skills(profile, attrs)
+    profile |> change() |> cast_skills(attrs)
+  end
+
+  defp cast_skills(changeset, attrs) do
+    changeset
+    |> cast(attrs, [:known_skill_ids, :goal_skill_ids])
+    |> cast_embed(:skill_levels, with: &SkillLevel.changeset/2)
     |> update_change(:known_skill_ids, &Enum.uniq/1)
     |> update_change(:goal_skill_ids, &Enum.uniq/1)
     |> validate_has_goal()

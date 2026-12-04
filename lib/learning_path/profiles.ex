@@ -36,6 +36,13 @@ defmodule LearningPath.Profiles do
     |> Repo.update()
   end
 
+  # Gap changes touch only the skill lists.
+  defp update_skills(profile, attrs) do
+    profile
+    |> Profile.skills_changeset(attrs)
+    |> Repo.update()
+  end
+
   @doc """
   Adds a skill to the gaps by making it a goal. Its missing parents come with
   it. Refused (with the changeset) if the skill is known or already a goal.
@@ -49,7 +56,7 @@ defmodule LearningPath.Profiles do
        |> Profile.changeset(%{})
        |> Ecto.Changeset.add_error(:goal_skill_ids, "is already a goal")}
     else
-      update_profile(profile, %{"goal_skill_ids" => profile.goal_skill_ids ++ [skill_id]})
+      update_skills(profile, %{"goal_skill_ids" => profile.goal_skill_ids ++ [skill_id]})
     end
   end
 
@@ -71,14 +78,14 @@ defmodule LearningPath.Profiles do
 
       skill_id in profile.goal_skill_ids ->
         with {:ok, profile} <-
-               update_profile(profile, %{
+               update_skills(profile, %{
                  "goal_skill_ids" => List.delete(profile.goal_skill_ids, skill_id)
                }),
              do: {:ok, profile, :goal_removed}
 
       skill_id in missing_ids ->
         with {:ok, profile} <-
-               update_profile(profile, %{
+               update_skills(profile, %{
                  "known_skill_ids" => profile.known_skill_ids ++ [skill_id]
                }),
              do: {:ok, profile, :marked_known}

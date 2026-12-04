@@ -75,6 +75,33 @@ defmodule LearningPathWeb.GapControllerTest do
     assert id("Node.js") in Profiles.get_profile!(profile.id).known_skill_ids
   end
 
+  test "an older profile without a goal or experience can still change its gaps", %{conn: conn} do
+    # Saved before experience and the goal were asked for.
+    profile =
+      LearningPath.Repo.insert!(%LearningPath.Profiles.Profile{
+        name: "Old",
+        goal_skill_ids: [id("Express.js")]
+      })
+
+    conn = post(conn, ~p"/profiles/#{profile}/gaps", skill_id: "#{id("TypeScript")}")
+    assert Phoenix.Flash.get(conn.assigns.flash, :info) == "TypeScript added to your goals."
+
+    conn = conn |> recycle() |> delete(~p"/profiles/#{profile}/gaps/#{id("Node.js")}")
+    assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Node.js moved to the skills you know."
+  end
+
+  test "a skill you know can't be added, and the message says why", %{conn: conn} do
+    {:ok, profile} =
+      Profiles.create_profile(
+        profile_attrs(%{"known_skill_ids" => [id("PHP")], "goal_skill_ids" => [id("Express.js")]})
+      )
+
+    conn = post(conn, ~p"/profiles/#{profile}/gaps", skill_id: "#{id("PHP")}")
+
+    assert Phoenix.Flash.get(conn.assigns.flash, :error) ==
+             "It could not be added: you already know PHP."
+  end
+
   test "removing the last goal is refused", %{conn: conn, profile: profile} do
     conn = delete(conn, ~p"/profiles/#{profile}/gaps/#{id("Express.js")}")
     assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "Keep at least one goal"

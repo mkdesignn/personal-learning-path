@@ -21,8 +21,8 @@ defmodule LearningPathWeb.GapController do
       :error ->
         failed(conn, profile, "Pick a skill to add.")
 
-      {:error, _changeset} ->
-        failed(conn, profile, "That skill is already a goal or a skill you know.")
+      {:error, changeset} ->
+        failed(conn, profile, "It could not be added: #{reason(changeset)}.")
     end
   end
 
@@ -36,6 +36,9 @@ defmodule LearningPathWeb.GapController do
     else
       {:error, :last_goal} ->
         failed(conn, profile, "Keep at least one goal. Add another goal first.")
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        failed(conn, profile, "It could not be removed: #{reason(changeset)}.")
 
       _ ->
         failed(conn, profile, "That skill is not one of your gaps.")
@@ -53,6 +56,14 @@ defmodule LearningPathWeb.GapController do
   end
 
   defp fetch_skill(_id), do: :error
+
+  # The first error on the changeset, in words, like "you already know MySQL".
+  defp reason(changeset) do
+    changeset
+    |> Ecto.Changeset.traverse_errors(fn {message, _opts} -> message end)
+    |> Enum.flat_map(fn {_field, messages} -> List.wrap(messages) end)
+    |> Enum.find("the profile is not valid", &is_binary/1)
+  end
 
   # `changed` tells the page not to draw the line in again.
   defp done(conn, profile, message) do
