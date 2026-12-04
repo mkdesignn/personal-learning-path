@@ -83,6 +83,12 @@ defmodule LearningPath.Skills.GapAnalysisTest do
     assert %Gap{builds_on: {:sibling, %Skill{name: "MySQL"}}} = gap_for(result, @postgres)
   end
 
+  test "prefers a parent the developer ticked over a known sibling", %{graph: graph} do
+    {:ok, result} = GapAnalysis.analyze(graph, [@javascript, @react], [@node])
+
+    assert %Gap{builds_on: {:parent, %Skill{name: "JavaScript"}}} = gap_for(result, @node)
+  end
+
   test "ignores known skills that are not in the graph", %{graph: graph} do
     assert {:ok, %GapAnalysis{}} = GapAnalysis.analyze(graph, [9999], [@php])
   end

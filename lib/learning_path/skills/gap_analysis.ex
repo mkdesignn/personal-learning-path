@@ -21,6 +21,7 @@ defmodule LearningPath.Skills.GapAnalysis do
   @spec analyze(Graph.t(), Enumerable.t(Skill.id()), [Skill.id()]) ::
           {:ok, t()} | {:error, {:unknown_skill, Skill.id()}}
   def analyze(%Graph{} = graph, known_ids, goal_ids) do
+    ticked = MapSet.new(known_ids)
     known = with_implied_parents(graph, known_ids)
 
     with {:ok, goals} <- fetch_all(graph, goal_ids) do
@@ -38,7 +39,7 @@ defmodule LearningPath.Skills.GapAnalysis do
             gap = %Gap{
               skill: skill,
               reason: reason(skill, next, goal_set),
-              builds_on: builds_on(graph, skill, known)
+              builds_on: builds_on(graph, skill, ticked, known)
             }
 
             {[gap | gaps], MapSet.put(seen, skill.id)}
@@ -74,10 +75,15 @@ defmodule LearningPath.Skills.GapAnalysis do
       else: {:prerequisite_for, next}
   end
 
-  defp builds_on(_graph, %Skill{parent_id: nil}, _known), do: nil
+  defp builds_on(_graph, %Skill{parent_id: nil}, _ticked, _known), do: nil
 
-  # A known sibling is the more specific hint, so it wins over a known parent.
-  defp builds_on(graph, %Skill{parent_id: parent_id} = skill, known) do
+  # A parent the developer ticked is the clearest hint: Node.js builds on
+  # JavaScript, even if they also know Vue.js. Without that, a known sibling is
+  # more specific than a parent known only through a child: PostgreSQL is
+  # similar to MySQL, and SQL was never ticked.
+  defp builds_on(graph, %Skill{parent_id: parent_id} = skill, ticked, known) do
+    parent = Map.fetch!(graph.skills, parent_id)
+
     sibling =
       graph
       |> Graph.children(parent_id)
@@ -85,8 +91,9 @@ defmodule LearningPath.Skills.GapAnalysis do
       |> Enum.min_by(& &1.name, fn -> nil end)
 
     cond do
+      MapSet.member?(ticked, parent_id) -> {:parent, parent}
       sibling -> {:sibling, sibling}
-      MapSet.member?(known, parent_id) -> {:parent, Map.fetch!(graph.skills, parent_id)}
+      MapSet.member?(known, parent_id) -> {:parent, parent}
       true -> nil
     end
   end

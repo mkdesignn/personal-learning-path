@@ -71,4 +71,45 @@ defmodule LearningPath.ProfilesTest do
       assert %{known_skill_ids: ["has unknown skills: 999999"]} = errors_on(changeset)
     end
   end
+
+  describe "analyze_gaps/1" do
+    @sql 92
+    @devops 177
+    @kubernetes 88
+
+    test "lists missing skills parents first, with why each is needed" do
+      {:ok, profile} =
+        Profiles.create_profile(%{
+          "name" => "Ada",
+          "known_skill_ids" => [@mysql],
+          "goal_skill_ids" => [@postgres, @kubernetes]
+        })
+
+      analysis = Profiles.analyze_gaps(profile)
+
+      assert [postgres, devops, kubernetes] = analysis.missing
+      assert {postgres.skill.id, postgres.reason} == {@postgres, :goal}
+      assert {:sibling, %{id: @mysql}} = postgres.builds_on
+      assert {devops.skill.id, devops.reason} == {@devops, {:prerequisite_for, kubernetes.skill}}
+      assert kubernetes.skill.id == @kubernetes
+    end
+
+    test "a goal known through a child skill is covered, not missing" do
+      {:ok, profile} =
+        Profiles.create_profile(%{
+          "name" => "Ada",
+          "known_skill_ids" => [@mysql],
+          "goal_skill_ids" => [@sql]
+        })
+
+      assert %{missing: [], covered: [%{id: @sql}]} = Profiles.analyze_gaps(profile)
+    end
+
+    test "skips goal ids that are no longer in the graph" do
+      profile = %Profile{known_skill_ids: [], goal_skill_ids: [999_999, @postgres]}
+
+      assert %{missing: missing} = Profiles.analyze_gaps(profile)
+      assert Enum.map(missing, & &1.skill.id) == [@sql, @postgres]
+    end
+  end
 end

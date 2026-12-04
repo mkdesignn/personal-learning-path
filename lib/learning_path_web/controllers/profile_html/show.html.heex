@@ -2,15 +2,13 @@
   <div class="mx-auto max-w-2xl">
     <header class="pb-10">
       <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">{@profile.name}</h1>
-      <p class="mt-3 text-lg text-base-content/70">
-        {count(length(@known_skills), "skill you know", "skills you know")}, {count(
-          length(@goal_skills),
-          "goal",
-          "goals"
-        )}.
+      <p id="profile-summary" class="mt-3 text-lg text-base-content/70">
+        {summary(length(@known_skills), @gaps, @goal_count)}
       </p>
     </header>
 
+    <%!-- The gap analysis drawn as a line: what you know, where you are, then
+         every missing skill in order, parents first, ending at the last goal. --%>
     <ol id="profile-line">
       <.stop kind={:passed} first id="known-skills">
         <h2 class="font-semibold leading-6">What you know</h2>
@@ -29,29 +27,43 @@
             </li>
           </ul>
         <% end %>
+        <p :if={@gaps.covered != []} id="covered-goals" class="mt-3 text-sm text-base-content/70">
+          <.icon name="hero-check-circle" class="size-4 align-[-3px] text-primary" />
+          Already covered by what you know: {Enum.map_join(@gaps.covered, ", ", & &1.name)}.
+        </p>
       </.stop>
 
-      <.stop kind={:here}>
+      <.stop kind={:here} last={@gaps.missing == []}>
         <h2 class="font-semibold leading-6">You are here</h2>
         <p class="mt-1 text-sm text-base-content/70">
-          The steps from here to your goals build on what you already know.
+          <%= if @gaps.missing == [] do %>
+            You already cover every goal. Make a new profile with a bigger goal to keep going.
+          <% else %>
+            Each skill below comes after the one it builds on.
+          <% end %>
         </p>
       </.stop>
 
       <.stop
-        :for={{skill, index} <- Enum.with_index(@goal_skills, 1)}
-        kind={if index == length(@goal_skills), do: :terminus, else: :goal}
-        data-goal
+        :for={{gap, index} <- Enum.with_index(@gaps.missing, 1)}
+        kind={gap_kind(gap, index == length(@gaps.missing))}
+        last={index == length(@gaps.missing)}
+        data-gap={if gap.reason == :goal, do: "goal", else: "prerequisite"}
       >
         <div class="-mt-1.5 flex items-center gap-3">
-          <.skill_icon name={skill.name} />
+          <.skill_icon name={gap.skill.name} />
           <div class="min-w-0">
-            <h2 class="truncate text-lg font-semibold">{skill.name}</h2>
-            <p class="text-sm text-base-content/60">
-              {if index == length(@goal_skills), do: "Final goal", else: "Goal"}
-            </p>
+            <h2 class="truncate text-lg font-semibold">{gap.skill.name}</h2>
+            <p class="text-sm text-base-content/60">{reason_text(gap)}</p>
           </div>
         </div>
+        <p
+          :if={hint = builds_on_text(gap)}
+          class="mt-2 ml-12 inline-flex items-center gap-2 rounded-full bg-base-200 py-0.5 pr-3 pl-0.5 text-sm"
+        >
+          <.skill_icon name={elem(gap.builds_on, 1).name} size={:sm} />
+          {hint}
+        </p>
       </.stop>
     </ol>
 

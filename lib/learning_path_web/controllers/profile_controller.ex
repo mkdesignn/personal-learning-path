@@ -30,7 +30,8 @@ defmodule LearningPathWeb.ProfileController do
       page_title: profile.name,
       profile: profile,
       known_skills: skills_for(profile.known_skill_ids),
-      goal_skills: skills_for(profile.goal_skill_ids)
+      goal_count: length(skills_for(profile.goal_skill_ids)),
+      gaps: Profiles.analyze_gaps(profile)
     )
   end
 

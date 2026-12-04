@@ -78,7 +78,7 @@
 - **Why:** it matches how people learn and is easy to explain on screen. The "builds on" hint is what the learning path will use to shorten time estimates and show what can be skipped. A weighted search would be overkill for a graph at most 3 levels deep.
 - **Agent's role:** the agent wrote the rules and tests. Running a real example showed SQL listed as missing for someone who knows MySQL, so we added the implied-parents rule and made a sibling hint win over a parent hint.
 - **Commits:** `41ab93d`
-- **Looking back:**
+- **Looking back:** on day 1 the gaps page showed "Node.js: similar to Vue.js". A parent you ticked now beats a sibling (D12).
 
 ---
 
@@ -161,6 +161,20 @@
 - **Choice:** a transit map. Skills are stations on a line: grey for what you know, a yellow "you are here", green rings for goals and a bigger ring for the last one. One green, navy text, white background, and Overpass (a signage typeface) stored in `priv/static/fonts` with its OFL license. The profile and home pages draw that line. Notifications get a timer bar: they close after 4 seconds (7 for errors), hovering pauses them, and the x closes them at once.
 - **Why:** a learning path is a route, so the picture explains the product without words, and the path page can add stops to the same line. The timer bar's CSS animation drives the close, so pausing on hover needs no extra code.
 - **Agent's role:** I asked for a better theme and a timer. The agent proposed the transit idea, built it, and checked light mode, dark mode and the timer in a real browser.
+- **Commits:** `2a64f20`
+- **Looking back:**
+
+---
+
+### D12. Gap analysis shown as stops on the profile line
+
+- **When:** day 1
+- **Area:** domain logic, interface
+- **Context:** gap analysis worked but no page showed it. It also needs to stay apart from the learning path, which adds time estimates and progress.
+- **Options considered:** a separate gaps page with a table; gaps grouped by goal; the missing skills as stops on the profile line.
+- **Choice:** `Profiles.analyze_gaps/1` runs the analysis for a saved profile and skips ids no longer in the graph. The profile page draws each missing skill as a stop after "you are here", parents first, with why it is needed and what it builds on. Goals covered through a known child show as covered. A "builds on" hint now prefers a parent you ticked, then a known sibling, then a parent known through a child.
+- **Why:** the line reads in the same order you would learn, and the path page can add estimates and progress to the same stops. The hint change came from seeing "Node.js: similar to Vue.js" on the page: under JavaScript, siblings are different tools, while under SQL they are alike.
+- **Agent's role:** the agent wrote the context function, the page and the tests, spotted the wrong hint in a browser screenshot, and proposed the new order.
 - **Commits:**
 - **Looking back:**
 

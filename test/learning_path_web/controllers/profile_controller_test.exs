@@ -43,7 +43,9 @@ defmodule LearningPathWeb.ProfileControllerTest do
       |> LazyHTML.from_document()
 
     assert doc |> LazyHTML.query("#known-skills") |> LazyHTML.text() =~ "MySQL"
-    assert doc |> LazyHTML.query("#profile-line [data-goal]") |> LazyHTML.text() =~ "PostgreSQL"
+
+    assert doc |> LazyHTML.query(~s(#profile-line [data-gap="goal"])) |> LazyHTML.text() =~
+             "PostgreSQL"
   end
 
   test "POST /profiles with no goal shows the error and keeps the choices", %{conn: conn} do
@@ -74,5 +76,50 @@ defmodule LearningPathWeb.ProfileControllerTest do
     assert doc
            |> LazyHTML.query(~s(#profile_goal_skill_ids[data-excludes="profile_known_skill_ids"]))
            |> Enum.count() == 1
+  end
+
+  describe "GET /profiles/:id shows the gap analysis" do
+    @sql 92
+    @kubernetes 88
+
+    defp gap_names(doc, selector) do
+      doc |> LazyHTML.query(selector <> " h2") |> Enum.map(&LazyHTML.text/1)
+    end
+
+    test "missing skills in order, with why each is needed and what it builds on", %{conn: conn} do
+      {:ok, profile} =
+        LearningPath.Profiles.create_profile(%{
+          "name" => "Ada",
+          "known_skill_ids" => [@mysql],
+          "goal_skill_ids" => [@postgres, @kubernetes, @sql]
+        })
+
+      doc =
+        conn |> get(~p"/profiles/#{profile}") |> html_response(200) |> LazyHTML.from_document()
+
+      assert gap_names(doc, "#profile-line [data-gap]") == ["PostgreSQL", "DevOps", "Kubernetes"]
+      assert gap_names(doc, ~s(#profile-line [data-gap="prerequisite"])) == ["DevOps"]
+
+      line = doc |> LazyHTML.query("#profile-line") |> LazyHTML.text()
+      assert line =~ "Similar to MySQL, which you know"
+      assert line =~ "Needed first for Kubernetes"
+      assert doc |> LazyHTML.query("#covered-goals") |> LazyHTML.text() =~ "SQL"
+      assert doc |> LazyHTML.query("#profile-summary") |> LazyHTML.text() =~ "3 skills to learn"
+    end
+
+    test "says so when every goal is already covered", %{conn: conn} do
+      {:ok, profile} =
+        LearningPath.Profiles.create_profile(%{
+          "name" => "Ada",
+          "known_skill_ids" => [@mysql],
+          "goal_skill_ids" => [@sql]
+        })
+
+      doc =
+        conn |> get(~p"/profiles/#{profile}") |> html_response(200) |> LazyHTML.from_document()
+
+      assert doc |> LazyHTML.query("#profile-line [data-gap]") |> Enum.count() == 0
+      assert doc |> LazyHTML.query("#profile-summary") |> LazyHTML.text() =~ "You already cover"
+    end
   end
 end

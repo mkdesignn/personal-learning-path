@@ -4,6 +4,7 @@ defmodule LearningPathWeb.ProfileHTML do
   """
   use LearningPathWeb, :html
 
+  alias LearningPath.Skills.{Gap, GapAnalysis}
   alias LearningPathWeb.{SkillIcons, SkillSearch}
 
   embed_templates "profile_html/*"
@@ -149,10 +150,14 @@ defmodule LearningPathWeb.ProfileHTML do
 
   @doc """
   One stop on the profile line: the rail with its marker on the left, content on the right.
-  `kind` sets the marker: a passed stop, "you are here", a goal, or the last goal.
+
+  `kind` sets the marker: a passed stop, "you are here", a skill needed first,
+  a goal, or the last stop. The rail is grey up to "you are here" (ground already
+  covered) and green after it. `first` and `last` end the rail at the marker.
   """
-  attr :kind, :atom, required: true, values: [:passed, :here, :goal, :terminus]
+  attr :kind, :atom, required: true, values: [:passed, :here, :step, :goal, :terminus]
   attr :first, :boolean, default: false
+  attr :last, :boolean, default: false
   attr :rest, :global
   slot :inner_block, required: true
 
@@ -160,11 +165,18 @@ defmodule LearningPathWeb.ProfileHTML do
     ~H"""
     <li class="relative grid grid-cols-[2rem_1fr] gap-x-4" {@rest}>
       <span
+        :if={!@first}
         aria-hidden="true"
         class={[
-          "absolute left-4 w-1 -translate-x-1/2",
-          if(@first, do: "top-3", else: "top-0"),
-          if(@kind == :terminus, do: "h-3", else: "bottom-0"),
+          "absolute top-0 left-4 h-3 w-1 -translate-x-1/2",
+          if(@kind in [:passed, :here], do: "bg-base-content/20", else: "bg-primary")
+        ]}
+      />
+      <span
+        :if={!@last}
+        aria-hidden="true"
+        class={[
+          "absolute top-3 bottom-0 left-4 w-1 -translate-x-1/2",
           if(@kind == :passed, do: "bg-base-content/20", else: "bg-primary")
         ]}
       />
@@ -173,15 +185,45 @@ defmodule LearningPathWeb.ProfileHTML do
           "block rounded-full",
           @kind == :passed && "size-3.5 bg-base-content/40",
           @kind == :here && "size-5 bg-secondary ring-4 ring-secondary/30",
+          @kind == :step && "size-3 border-[3px] border-primary bg-base-100",
           @kind == :goal && "size-4 border-4 border-primary bg-base-100",
           @kind == :terminus && "size-6 border-[6px] border-primary bg-base-100"
         ]} />
       </span>
-      <div class={["min-w-0", @kind != :terminus && "pb-8"]}>
+      <div class={["min-w-0", !@last && "pb-8"]}>
         {render_slot(@inner_block)}
       </div>
     </li>
     """
+  end
+
+  @doc "The marker for a missing skill: the last one ends the line."
+  def gap_kind(_gap, true = _last?), do: :terminus
+  def gap_kind(%Gap{reason: :goal}, _last?), do: :goal
+  def gap_kind(%Gap{}, _last?), do: :step
+
+  @doc "Why a skill is missing, in words."
+  def reason_text(%Gap{reason: :goal}), do: "Goal"
+  def reason_text(%Gap{reason: {:prerequisite_for, next}}), do: "Needed first for #{next.name}"
+
+  @doc "What a missing skill builds on, in words, or nil."
+  def builds_on_text(%Gap{builds_on: {:sibling, skill}}),
+    do: "Similar to #{skill.name}, which you know"
+
+  def builds_on_text(%Gap{builds_on: {:parent, skill}}),
+    do: "Builds on #{skill.name}, which you know"
+
+  def builds_on_text(%Gap{builds_on: nil}), do: nil
+
+  @doc "The line under the profile name."
+  def summary(known_count, %GapAnalysis{missing: missing}, goal_count) do
+    known = count(known_count, "skill you know", "skills you know")
+    goals = count(goal_count, "goal", "goals")
+
+    case missing do
+      [] -> "#{known}. You already cover your #{goals}."
+      _ -> "#{known}. #{count(length(missing), "skill", "skills")} to learn for your #{goals}."
+    end
   end
 
   @doc false
