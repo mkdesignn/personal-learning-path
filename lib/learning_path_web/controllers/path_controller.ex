@@ -51,10 +51,13 @@ defmodule LearningPathWeb.PathController do
           nodes: step_nodes(path, Paths.step_states(path)),
           weeks: Estimate.weeks(path.total_hours - progress.done_hours),
           hours_per_week: Estimate.hours_per_week(),
-          # Coming back from ticking a step: don't draw the line in again, and
+          # Coming back from ticking a step or asking for a plan: don't draw the
+          # line in again, and
           # mark the step that changed so its marker can pop.
-          animate?: is_nil(conn.params["step"]),
-          changed_position: conn.params["step"]
+          animate?: is_nil(conn.params["step"]) and is_nil(conn.params["plan"]),
+          changed_position: conn.params["step"],
+          # Coming back from asking for a study plan: show it open.
+          open_plan: conn.params["plan"]
         )
     end
   end

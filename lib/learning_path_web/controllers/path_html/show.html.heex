@@ -73,43 +73,57 @@
         data-changed={to_string(row.step.position) == @changed_position}
       >
         <:actions>
-          <%= case row.status do %>
-            <% :done when not row.undoable? -> %>
-            <% :done -> %>
-              <.form
-                for={%{}}
-                action={~p"/profiles/#{@profile}/path/steps/#{row.step.id}"}
-                method="put"
-                data-keep-scroll
-                id={"undo-step-#{row.step.position}"}
-              >
-                <input type="hidden" name="done" value="false" />
-                <button class="btn btn-ghost btn-xs -ml-2 text-base-content/60">
-                  <.icon name="hero-arrow-uturn-left-micro" class="size-3.5" /> Undo
-                </button>
-              </.form>
-            <% :locked -> %>
-              <p class="text-xs text-base-content/60">
-                <.icon name="hero-lock-closed-micro" class="size-3.5 align-[-2px]" />
-                Opens when the step above it is done
-              </p>
-            <% _ -> %>
-              <.form
-                for={%{}}
-                action={~p"/profiles/#{@profile}/path/steps/#{row.step.id}"}
-                method="put"
-                data-keep-scroll
-                id={"done-step-#{row.step.position}"}
-              >
-                <input type="hidden" name="done" value="true" />
-                <button class={[
-                  "btn btn-sm",
-                  if(row.status == :next, do: "btn-primary", else: "btn-outline btn-primary")
-                ]}>
-                  <.icon name="hero-check-micro" class="size-4" /> Mark as done
-                </button>
-              </.form>
-          <% end %>
+          <div class="flex flex-wrap items-center gap-2">
+            <%= case row.status do %>
+              <% :done when not row.undoable? -> %>
+              <% :done -> %>
+                <.form
+                  for={%{}}
+                  action={~p"/profiles/#{@profile}/path/steps/#{row.step.id}"}
+                  method="put"
+                  data-keep-scroll
+                  id={"undo-step-#{row.step.position}"}
+                >
+                  <input type="hidden" name="done" value="false" />
+                  <button class="btn btn-ghost btn-xs -ml-2 text-base-content/60">
+                    <.icon name="hero-arrow-uturn-left-micro" class="size-3.5" /> Undo
+                  </button>
+                </.form>
+              <% :locked -> %>
+                <p class="text-xs text-base-content/60">
+                  <.icon name="hero-lock-closed-micro" class="size-3.5 align-[-2px]" />
+                  Opens when the step above it is done
+                </p>
+              <% _ -> %>
+                <.form
+                  for={%{}}
+                  action={~p"/profiles/#{@profile}/path/steps/#{row.step.id}"}
+                  method="put"
+                  data-keep-scroll
+                  id={"done-step-#{row.step.position}"}
+                >
+                  <input type="hidden" name="done" value="true" />
+                  <button class={[
+                    "btn btn-sm",
+                    if(row.status == :next, do: "btn-primary", else: "btn-outline btn-primary")
+                  ]}>
+                    <.icon name="hero-check-micro" class="size-4" /> Mark as done
+                  </button>
+                </.form>
+            <% end %>
+            <.plan_button
+              :if={is_nil(row.step.study_plan) and row.status != :done}
+              profile={@profile}
+              step={row.step}
+              label="Get a study plan"
+            />
+          </div>
+          <.study_plan
+            :if={row.step.study_plan}
+            profile={@profile}
+            step={row.step}
+            open={to_string(row.step.position) == @open_plan}
+          />
         </:actions>
       </.line_row>
     </ol>

@@ -18,4 +18,95 @@ defmodule LearningPathWeb.PathHTML do
   def badge(:next, 0), do: "Start here"
   def badge(:next, _done_steps), do: "Up next"
   def badge(_status, _done_steps), do: nil
+
+  @doc """
+  The button that asks Gemini for a step's study plan. The call can take a few
+  seconds, so `assets/js/path_progress.js` shows that it is working.
+  """
+  attr :profile, :map, required: true
+  attr :step, :map, required: true
+  attr :label, :string, required: true
+  attr :class, :string, default: "btn btn-ghost btn-sm text-primary"
+
+  def plan_button(assigns) do
+    ~H"""
+    <.form
+      for={%{}}
+      action={~p"/profiles/#{@profile}/path/steps/#{@step.id}/plan"}
+      id={"plan-step-#{@step.position}"}
+      data-keep-scroll
+      data-busy="Writing your plan..."
+    >
+      <button class={@class}>
+        <span class="contents" data-busy-icon><.icon name="hero-sparkles-micro" class="size-4" /></span>
+        <span class="loading loading-spinner loading-xs hidden" data-busy-spinner />
+        <span data-busy-label>{@label}</span>
+      </button>
+    </.form>
+    """
+  end
+
+  @doc "A step's saved study plan, folded away unless `open`."
+  attr :profile, :map, required: true
+  attr :step, :map, required: true
+  attr :open, :boolean, default: false
+
+  def study_plan(assigns) do
+    assigns =
+      assign(assigns,
+        plan: assigns.step.study_plan,
+        gemini?: assigns.step.study_plan_source == "gemini"
+      )
+
+    ~H"""
+    <details
+      id={"plan-#{@step.position}"}
+      class="group mt-3 scroll-mt-24 rounded-box border border-base-300 bg-base-100 open:shadow-sm"
+      data-source={@step.study_plan_source}
+      open={@open}
+    >
+      <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+        <.icon name="hero-book-open-micro" class="size-4 text-primary" /> Study plan
+        <span class="font-normal text-base-content/60">
+          {if @gemini?, do: "written by Gemini", else: "from the skill graph"}
+        </span>
+        <.icon
+          name="hero-chevron-down-micro"
+          class="ml-auto size-4 text-base-content/50 transition-transform group-open:rotate-180"
+        />
+      </summary>
+      <div class="space-y-4 border-t border-base-300 px-4 pt-3 pb-4 text-sm">
+        <p data-plan-summary>{@plan["summary"]}</p>
+        <div>
+          <h3 class="font-semibold">Focus on</h3>
+          <ol class="mt-1 list-decimal space-y-1 pl-5 marker:text-base-content/50">
+            <li :for={item <- @plan["focus"]}>{item}</li>
+          </ol>
+        </div>
+        <div>
+          <h3 class="font-semibold">Build this</h3>
+          <p class="mt-1">{@plan["project"]}</p>
+        </div>
+        <div>
+          <h3 class="font-semibold">You are ready when</h3>
+          <p class="mt-1">{@plan["done_when"]}</p>
+        </div>
+        <div
+          :if={!@gemini?}
+          class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-base-200 px-3 py-2"
+        >
+          <p class="text-base-content/70">
+            Gemini could not write this one, so it was built from the skill graph.
+          </p>
+          <.plan_button
+            profile={@profile}
+            step={@step}
+            label="Ask Gemini again"
+            class="btn btn-ghost btn-xs text-primary"
+          />
+        </div>
+      </div>
+    </details>
+    """
+  end
 end

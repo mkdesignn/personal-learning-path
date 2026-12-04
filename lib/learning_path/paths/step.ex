@@ -9,6 +9,9 @@ defmodule LearningPath.Paths.Step do
   * `builds_on_skill_id` and `builds_on_kind` (`"parent"` or `"sibling"`) point
     at a skill the developer knows that makes this one easier, if any.
   * `completed_at` is when the step was marked as done, or nil.
+  * `study_plan` is the step's study plan, if one was asked for (see
+    `LearningPath.StudyPlans`), and `study_plan_source` says who wrote it:
+    `"gemini"` or `"fallback"`.
   """
 
   use Ecto.Schema
@@ -24,6 +27,8 @@ defmodule LearningPath.Paths.Step do
     field :builds_on_skill_id, :integer
     field :builds_on_kind, :string
     field :completed_at, :utc_datetime
+    field :study_plan, :map
+    field :study_plan_source, :string
 
     belongs_to :path, Path
   end

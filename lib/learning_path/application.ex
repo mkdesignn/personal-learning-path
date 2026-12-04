@@ -16,8 +16,9 @@ defmodule LearningPath.Application do
        repos: Application.fetch_env!(:learning_path, :ecto_repos), skip: skip_migrations?()},
       {DNSCluster, query: Application.get_env(:learning_path, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: LearningPath.PubSub},
-      # Start a worker by calling: LearningPath.Worker.start_link(arg)
-      # {LearningPath.Worker, arg},
+      # Runs LLM calls, so a slow or crashing call can be cut off without
+      # taking the web request down with it.
+      {Task.Supervisor, name: LearningPath.TaskSupervisor},
       # Start to serve requests, typically the last entry
       LearningPathWeb.Endpoint
     ]

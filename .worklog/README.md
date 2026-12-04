@@ -7,7 +7,7 @@
 | Stack you built in | Elixir (Phoenix, Ecto, SQLite) |
 | Interface (API, CLI, UI, other) | Server-rendered HTML pages (Phoenix controllers, no LiveView) |
 | Coding agent(s) and model(s) | Claude Code, Claude Opus 5.5 |
-| LLM used in the agent feature | |
+| LLM used in the agent feature | Gemini (`gemini-2.5-flash` by default, set with `GEMINI_MODEL`), called with Req |
 | Extensions built, if any | |
 
 ## Decisions
@@ -175,6 +175,18 @@
 - **Choice:** each step stores `completed_at`. A step opens once the step it builds on is done, and Undo shows only where nothing after it is done. Progress is counted in hours. Done steps turn grey, the yellow marker moves to the next step, and each piece of line takes the colour of the stop it leads to. A small script keeps the scroll position over the reload and glides to the next step.
 - **Why:** the order is the point of a path, so the rules keep it. No cascade means one click never wipes several steps. Hours show real progress better than step counts.
 - **Agent's role:** the agent wrote the rules, pages and tests. While I tested it, I found that undo on an early step failed with only an error, the line colours didn't match, grey stops were see-through, and the page jumped after a tick. The agent traced each and fixed it.
+- **Commits:** `438126f`, `6f8d5d1`
+- **Looking back:**
+
+
+### D16. The agent feature writes a study plan per step, with a graph fallback
+- **When:** day 1
+- **Area:** agent feature, reliability
+- **Context:** the brief asks for an LLM feature, and judges test what happens when the call fails. The rest of the app must not depend on it.
+- **Options considered:** let Gemini build the whole path; let Gemini only add text to the gaps page; a study plan per step, asked for with a button.
+- **Choice:** a "Get a study plan" button on each step. Gemini gets the skill, what it builds on, the skills you know and what comes next (never your name), and must answer in a fixed JSON shape that is checked field by field. The call runs under a `Task.Supervisor` and is cut off after 12 seconds. On no key, timeout, error status, broken or wrong-shaped JSON, or a crash, the plan is built from the skill graph instead, the page says so, and you can ask again. Plans are saved on the step.
+- **Why:** the path and its order stay rule-based and testable, so Gemini adds detail but can't break anything. A button means one call when you want it, not one per page view. Every failure has a test with a stubbed Gemini (`Req.Test`), so no test calls the network.
+- **Agent's role:** the agent proposed the feature and the failure list, wrote the client, fallback, pages and 20 tests, and checked the busy state and both themes in a browser. It found Req was missing from the deps and that the line redrew after a plan.
 - **Commits:**
 - **Looking back:**
 

@@ -30,3 +30,11 @@ config :phoenix_live_view,
 # Sort query params output of verified routes for robust url comparisons
 config :phoenix,
   sort_verified_routes_query_params: true
+
+# Gemini calls go to a stub in tests (Req.Test), never to the network, and give
+# up fast so the timeout tests stay quick.
+config :learning_path, LearningPath.Gemini,
+  api_key: "test-key",
+  model: "test-model",
+  timeout: 200,
+  req_options: [plug: {Req.Test, LearningPath.Gemini}]

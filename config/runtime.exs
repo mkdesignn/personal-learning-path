@@ -23,6 +23,15 @@ end
 config :learning_path, LearningPathWeb.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
+# Gemini, for the study plans. The key is read from the environment only and is
+# never written to code, config files, logs or the database. Without a key the
+# app still works and builds plans from the skill graph instead.
+if config_env() != :test do
+  config :learning_path, LearningPath.Gemini,
+    api_key: System.get_env("GEMINI_API_KEY"),
+    model: System.get_env("GEMINI_MODEL", "gemini-2.5-flash")
+end
+
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :learning_path, LearningPathWeb.Endpoint,
