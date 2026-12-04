@@ -49,6 +49,20 @@
 - **Choice:** all five core capabilities in Elixir. The Rustler crate is removed before any logic was written in it. Rust may return later as a separate extension, for example a small CLI.
 - **Why:** it keeps the entry within the rules, and judges score idiomatic code in one stack. Removing the crate now costs almost nothing because it only held a test function. Trade-off: the graph logic is written in Elixir instead of Rust, which is fine for 100 skills.
 - **Agent's role:** the agent read the kick-off video slides, flagged the "pick one stack" rule, and paused before writing Rust logic. I got the clarification from the organizers. The agent then removed the crate and Rustler.
+- **Commits:** `206c33f`
+- **Looking back:**
+
+---
+
+### D4. Keep the skill graph in memory, not in the database
+
+- **When:** day 1
+- **Area:** data
+- **Context:** every gap analysis reads the 100-skill graph from the starter kit. The graph never changes while the app runs.
+- **Options considered:** seed it into a database table and query it; load it into a GenServer or Agent; load it once at boot into `:persistent_term`.
+- **Choice:** load and validate `priv/data/skills.json` at boot and store it in `:persistent_term`. Profiles will store skill ids that point into it.
+- **Why:** reads are free and need no process, so there's no bottleneck and nothing to crash. Validation at boot (no duplicate ids, no missing parents, no cycles) means a broken file stops the app at start instead of giving wrong paths later. Trade-off: changing the graph needs a restart, and the database can't join on skill names.
+- **Agent's role:** the agent proposed the three options and wrote the loader and its tests. I accepted the in-memory choice.
 - **Commits:**
 - **Looking back:**
 

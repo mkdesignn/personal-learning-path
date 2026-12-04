@@ -7,6 +7,8 @@ defmodule LearningPath.Application do
 
   @impl true
   def start(_type, _args) do
+    :ok = LearningPath.Skills.load!()
+
     children = [
       LearningPathWeb.Telemetry,
       LearningPath.Repo,
