@@ -19,6 +19,10 @@ defmodule LearningPathWeb.ProfileHTML do
   attr :label, :string, required: true
   attr :hint, :string, default: nil
 
+  attr :excludes, :string,
+    default: nil,
+    doc: "DOM id of another picker; skills ticked there are left out of this one"
+
   def skill_picker(assigns) do
     selected = assigns.field.value |> List.wrap() |> MapSet.new(&to_string/1)
     names = Map.new(assigns.skills, &{&1.id, &1.name})
@@ -33,7 +37,7 @@ defmodule LearningPathWeb.ProfileHTML do
       )
 
     ~H"""
-    <fieldset id={@field.id} class="space-y-3" data-skill-picker>
+    <fieldset id={@field.id} class="space-y-3" data-skill-picker data-excludes={@excludes}>
       <div class="flex flex-wrap items-end justify-between gap-2">
         <div>
           <legend class="text-base font-semibold">{@label}</legend>

@@ -33,6 +33,7 @@ defmodule LearningPath.Profiles.Profile do
     |> validate_has_goal()
     |> validate_skill_ids(:known_skill_ids)
     |> validate_skill_ids(:goal_skill_ids)
+    |> validate_goals_not_known()
   end
 
   # Not `validate_length/3`: it only runs on a change, and the default `[]` is no change.
@@ -40,6 +41,28 @@ defmodule LearningPath.Profiles.Profile do
     case get_field(changeset, :goal_skill_ids) do
       [_ | _] -> changeset
       _ -> add_error(changeset, :goal_skill_ids, "pick at least one goal skill")
+    end
+  end
+
+  # A skill you already know can't be a goal. Implied parents are not checked
+  # here: knowing MySQL makes SQL a covered goal in gap analysis, not an error.
+  defp validate_goals_not_known(changeset) do
+    known = changeset |> get_field(:known_skill_ids) |> MapSet.new()
+
+    case Enum.filter(get_field(changeset, :goal_skill_ids), &MapSet.member?(known, &1)) do
+      [] ->
+        changeset
+
+      overlap ->
+        names = Enum.map_join(overlap, ", ", &skill_name/1)
+        add_error(changeset, :goal_skill_ids, "you already know #{names}")
+    end
+  end
+
+  defp skill_name(id) do
+    case Skills.fetch_skill(id) do
+      {:ok, skill} -> skill.name
+      :error -> to_string(id)
     end
   end
 

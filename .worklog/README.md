@@ -136,4 +136,18 @@
 - **Commits:** `0896ec7`
 - **Looking back:**
 
+---
+
+### D10. A goal skill can't be a skill you already know
+
+- **When:** day 1
+- **Area:** domain logic
+- **Context:** the form let you tick the same skill as known and as a goal, which makes no sense and would give an empty step.
+- **Options considered:** allow it and let gap analysis mark it as covered; hide known skills in the goal list only; hide them and also refuse it on the server.
+- **Choice:** hide them and refuse it on the server. Ticking a known skill hides and unticks it in the goal list. The changeset refuses a goal that is also in the known list, so the rule holds without JavaScript. Only skills you ticked count. A parent you know through a child (SQL through MySQL) can still be picked, and gap analysis shows it as covered.
+- **Why:** the screen stops the mistake early, and the server is the one place the rule can't be skipped. Hiding implied parents too would surprise people, since they never ticked SQL.
+- **Agent's role:** I spotted the problem while using the form. The agent wrote the rule, the script and the tests, and checked it in a real browser.
+- **Commits:**
+- **Looking back:**
+
 ## Anything else

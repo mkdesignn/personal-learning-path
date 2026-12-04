@@ -101,19 +101,20 @@ const scoreCard = (card, query) => {
   return worst
 }
 
-const filterCards = (picker, query) => {
+// Shows the cards that match the search and are not left out (see `excludeKnown`).
+const filterCards = picker => {
+  const query = picker.querySelector("[data-skill-search]").value
   const searching = normalize(query) !== ""
   let shown = 0
 
   picker.querySelectorAll("[data-skill-card]").forEach(card => {
-    const score = searching ? scoreCard(card, query) : 0
+    const score = card.dataset.excluded ? null : searching ? scoreCard(card, query) : 0
     card.hidden = score === null
     card.style.order = searching && score !== null ? Math.round(score * 2) : ""
     if (score !== null) shown++
   })
 
   picker.querySelector("[data-skill-empty]").hidden = shown > 0
-  picker.querySelector("[data-skill-scroll]").scrollTop = 0
 }
 
 const updateCount = picker => {
@@ -121,15 +122,44 @@ const updateCount = picker => {
   picker.querySelector("[data-selected-count]").textContent = `${count} selected`
 }
 
+// A goal can't be a skill you already know: skills ticked in `source` are
+// unticked and hidden in `picker`. The server checks this too.
+const excludeKnown = (picker, source) => {
+  const known = new Set(
+    Array.from(source.querySelectorAll("input[type=checkbox]:checked"), input => input.value),
+  )
+
+  picker.querySelectorAll("[data-skill-card]").forEach(card => {
+    const input = card.querySelector("input[type=checkbox]")
+    const excluded = known.has(input.value)
+    if (excluded) input.checked = false
+    if (excluded) card.dataset.excluded = "true"
+    else delete card.dataset.excluded
+  })
+
+  filterCards(picker)
+  updateCount(picker)
+}
+
 export const initSkillPickers = () => {
   document.querySelectorAll("[data-skill-picker]").forEach(picker => {
     const search = picker.querySelector("[data-skill-search]")
+    const scroll = picker.querySelector("[data-skill-scroll]")
 
-    search.addEventListener("input", () => filterCards(picker, search.value))
+    search.addEventListener("input", () => {
+      filterCards(picker)
+      scroll.scrollTop = 0
+    })
     // Enter in the search box should not submit the whole form.
     search.addEventListener("keydown", e => {
       if (e.key === "Enter") e.preventDefault()
     })
     picker.addEventListener("change", () => updateCount(picker))
+
+    const source = picker.dataset.excludes && document.getElementById(picker.dataset.excludes)
+    if (source) {
+      source.addEventListener("change", () => excludeKnown(picker, source))
+      excludeKnown(picker, source)
+    }
   })
 }

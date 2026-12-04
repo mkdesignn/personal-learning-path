@@ -49,6 +49,17 @@ defmodule LearningPath.ProfilesTest do
                errors_on(changeset)
     end
 
+    test "rejects a goal skill that is also a known skill" do
+      assert {:error, changeset} =
+               Profiles.create_profile(%{
+                 "name" => "Ada",
+                 "known_skill_ids" => [@mysql, @typescript],
+                 "goal_skill_ids" => [@postgres, @mysql]
+               })
+
+      assert %{goal_skill_ids: ["you already know MySQL"]} = errors_on(changeset)
+    end
+
     test "rejects skill ids that are not in the graph" do
       assert {:error, changeset} =
                Profiles.create_profile(%{

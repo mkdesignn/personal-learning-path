@@ -18,7 +18,8 @@
       field={@form[:goal_skill_ids]}
       skills={@skills}
       label="Skills you want to learn"
-      hint="Pick one or more goal skills. We work out what you need first."
+      hint="Pick one or more goal skills. Skills you know are left out here."
+      excludes={@form[:known_skill_ids].id}
     />
 
     <.button id="save-profile" variant="primary">Save profile</.button>

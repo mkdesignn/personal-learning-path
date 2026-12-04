@@ -59,4 +59,20 @@ defmodule LearningPathWeb.ProfileControllerTest do
 
     assert Repo.aggregate(Profile, :count) == 0
   end
+
+  test "POST /profiles with a goal you already know is refused", %{conn: conn} do
+    conn =
+      post(conn, ~p"/profiles",
+        profile: %{name: "Ada", known_skill_ids: ["#{@mysql}"], goal_skill_ids: ["#{@mysql}"]}
+      )
+
+    doc = conn |> html_response(422) |> LazyHTML.from_document()
+
+    assert doc |> LazyHTML.query("#profile_goal_skill_ids") |> LazyHTML.text() =~
+             "you already know MySQL"
+
+    assert doc
+           |> LazyHTML.query(~s(#profile_goal_skill_ids[data-excludes="profile_known_skill_ids"]))
+           |> Enum.count() == 1
+  end
 end
