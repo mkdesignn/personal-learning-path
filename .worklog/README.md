@@ -63,6 +63,20 @@
 - **Choice:** load and validate `priv/data/skills.json` at boot and store it in `:persistent_term`. Profiles will store skill ids that point into it.
 - **Why:** reads are free and need no process, so there's no bottleneck and nothing to crash. Validation at boot (no duplicate ids, no missing parents, no cycles) means a broken file stops the app at start instead of giving wrong paths later. Trade-off: changing the graph needs a restart, and the database can't join on skill names.
 - **Agent's role:** the agent proposed the three options and wrote the loader and its tests. I accepted the in-memory choice.
+- **Commits:** `f061537`
+- **Looking back:**
+
+---
+
+### D5. Gap analysis rules: parents first, known parents implied, hints from what you know
+
+- **When:** day 1
+- **Area:** domain logic
+- **Context:** the skill graph only has names and parents. The gap list needs a sensible order and should say what makes a step easier.
+- **Options considered:** a flat list of goal skills minus known skills; adding missing parents and ordering parents first; a full weighted graph search.
+- **Choice:** for each goal, walk from the root down and add every skill not known yet, once, parents first. Knowing a skill counts as knowing its parents (MySQL means SQL). Each gap records why it's there (goal, or needed first for X) and what it builds on: a known sibling (PostgreSQL after MySQL), or else a known parent.
+- **Why:** it matches how people learn and is easy to explain on screen. The "builds on" hint is what the learning path will use to shorten time estimates and show what can be skipped. A weighted search would be overkill for a graph at most 3 levels deep.
+- **Agent's role:** the agent wrote the rules and tests. Running a real example showed SQL listed as missing for someone who knows MySQL, so we added the implied-parents rule and made a sibling hint win over a parent hint.
 - **Commits:**
 - **Looking back:**
 

@@ -6,12 +6,12 @@ defmodule LearningPath.Skills do
   `:persistent_term`, where reads are cheap and need no process.
   """
 
-  alias LearningPath.Skills.{Graph, Skill}
+  alias LearningPath.Skills.{GapAnalysis, Graph, Skill}
 
   @term_key {__MODULE__, :graph}
 
   @doc "Loads the graph from `priv/data/skills.json`. Raises if the file is broken, so a bad file stops the boot."
-  @spec load!() :: :ok
+  @spec load!(Path.t()) :: :ok
   def load!(path \\ default_path()) do
     case Graph.load(path) do
       {:ok, graph} -> :persistent_term.put(@term_key, graph)
@@ -30,6 +30,11 @@ defmodule LearningPath.Skills do
 
   @spec find_skill_by_name(String.t()) :: {:ok, Skill.t()} | :error
   def find_skill_by_name(name), do: Graph.find_by_name(graph(), name)
+
+  @doc "Missing skills for a goal, parents first. See `LearningPath.Skills.GapAnalysis`."
+  @spec analyze_gaps(Enumerable.t(Skill.id()), [Skill.id()]) ::
+          {:ok, GapAnalysis.t()} | {:error, {:unknown_skill, Skill.id()}}
+  def analyze_gaps(known_ids, goal_ids), do: GapAnalysis.analyze(graph(), known_ids, goal_ids)
 
   defp default_path, do: Application.app_dir(:learning_path, "priv/data/skills.json")
 end
