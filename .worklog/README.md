@@ -119,6 +119,20 @@
 - **Choice:** Devicon logos for 72 skills, stored as SVG files in `priv/static/images/skills/` with the MIT license next to them. The other 28 skills are ideas without a logo (Agile, RAG, QA), so they get a hero icon. Cards show the logo, the name and what the skill builds on. A small script in `assets/js/skill_picker.js` filters the cards and counts the selected ones.
 - **Why:** Devicon is made for developer tools and has logos for skills this graph uses a lot, like Java, Azure and AWS. The rules allow no outside scripts or links in the layout, and stored files need no build step. The cards stay plain checkboxes, so the form works without JavaScript. Trade-off: the mapping from skill name to logo is kept by hand, so a test checks that every skill has an icon and every file exists.
 - **Agent's role:** the agent compared the icon sets, wrote the mapping, the cards and the script, and checked them in a real browser. I picked the direction.
+- **Commits:** `34b00a7`
+- **Looking back:**
+
+---
+
+### D9. Skill search forgives spelling, versions, aliases and typos
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** people write the same skill in many ways: Vue.js, vue, Vuejs, Vue3. A plain text match missed most of them.
+- **Options considered:** a fuzzy search library; matching on the server; a small scoring function in the browser plus a hand-kept alias list.
+- **Choice:** the browser drops case, punctuation, spaces and a version number at the end, then scores each card: exact, start of a word, inside a word, or a small typo. A match on the skill beats a match on what it builds on, and better matches are shown first. One or two letters only match the start of a name. Aliases like `k8s` and `postgres` live in `LearningPathWeb.SkillSearch`, with a test that each one names a real skill.
+- **Why:** 100 skills is small enough to score on every key press, so a library or a round trip adds nothing. Aliases cover what no spelling rule can guess. Trade-off: the alias list is kept by hand.
+- **Agent's role:** the agent wrote the rules and tried 25 spellings in a real browser. That showed `s3` also finding "MS 365", which led to the short-word rule.
 - **Commits:**
 - **Looking back:**
 

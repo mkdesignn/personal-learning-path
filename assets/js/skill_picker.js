@@ -1,18 +1,119 @@
 // Search and selected count for the skill cards in ProfileHTML.skill_picker/1.
 // The cards are plain checkboxes, so the form still works without this file.
+//
+// Each card has `data-terms` (its name and aliases, split by "|") and
+// `data-parent` (the skill it builds on). Search ignores case, punctuation and
+// spaces ("Vue JS", "vue.js" and "vuejs" are the same), drops a version number
+// at the end ("vue3", "html5"), and allows small typos ("kubernets").
+// Better matches are shown first.
+
+// "C#" and "C++" must stay apart from "C" once punctuation is gone.
+const normalize = text =>
+  text
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/#/g, "sharp")
+    .replace(/\+/g, "plus")
+    .replace(/[^a-z0-9]/g, "")
+
+// "vue3" -> "vue". "s3" stays as it is, since "s" alone means nothing.
+const withoutVersion = word => {
+  const stripped = word.replace(/\d+$/, "")
+  return stripped.length >= 2 && stripped !== word ? stripped : null
+}
+
+const editDistance = (a, b) => {
+  let previous = Array.from({length: b.length + 1}, (_, i) => i)
+
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i]
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
+    }
+    previous = current
+  }
+
+  return previous[b.length]
+}
+
+// Short words would match almost anything with a typo allowed.
+const closeEnough = (word, term) => {
+  if (word.length < 4) return false
+  const allowed = word.length >= 7 ? 2 : 1
+  return (
+    editDistance(word, term) <= allowed ||
+    (word.length < term.length && editDistance(word, term.slice(0, word.length)) <= allowed)
+  )
+}
+
+// Lower is better: 0 exact, 1 start of a term, 2 inside a term, 4 typo. null is no match.
+// One or two letters only match the start of a term: "s3" should not find "MS 365".
+const scoreWord = (word, terms) => {
+  const variants = [[word, 0]]
+  const stripped = withoutVersion(word)
+  if (stripped) variants.push([stripped, 0.5])
+
+  let best = null
+  for (const [variant, extra] of variants) {
+    for (const term of terms) {
+      let score = null
+      if (term === variant) score = 0
+      else if (term.startsWith(variant)) score = 1
+      else if (variant.length >= 3 && term.includes(variant)) score = 2
+      else if (closeEnough(variant, term)) score = 4
+
+      if (score !== null && (best === null || score + extra < best)) best = score + extra
+    }
+  }
+  return best
+}
+
+// A match on the skill itself ranks above a match on the skill it builds on,
+// so "python" shows Python before Django and Flask.
+const PARENT_PENALTY = 3
+
+const scoreTerms = (word, own, parent) => {
+  const ownScore = scoreWord(word, own)
+  const parentScore = parent ? scoreWord(word, [parent]) : null
+  const scores = [ownScore, parentScore === null ? null : parentScore + PARENT_PENALTY]
+  const found = scores.filter(score => score !== null)
+  return found.length ? Math.min(...found) : null
+}
+
+// The whole query first, so "react native" can match "React Native".
+// Otherwise every word has to match something.
+const scoreCard = (card, query) => {
+  const own = card.dataset.terms.split("|").map(normalize)
+  const parent = card.dataset.parent ? normalize(card.dataset.parent) : null
+
+  const whole = scoreTerms(normalize(query), own, parent)
+  if (whole !== null) return whole
+
+  const words = query.split(/\s+/).map(normalize).filter(Boolean)
+  let worst = 0
+  for (const word of words) {
+    const score = scoreTerms(word, own, parent)
+    if (score === null) return null
+    worst = Math.max(worst, score)
+  }
+  return worst
+}
 
 const filterCards = (picker, query) => {
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const searching = normalize(query) !== ""
   let shown = 0
 
   picker.querySelectorAll("[data-skill-card]").forEach(card => {
-    const text = card.dataset.search
-    const match = words.every(word => text.includes(word))
-    card.hidden = !match
-    if (match) shown++
+    const score = searching ? scoreCard(card, query) : 0
+    card.hidden = score === null
+    card.style.order = searching && score !== null ? Math.round(score * 2) : ""
+    if (score !== null) shown++
   })
 
   picker.querySelector("[data-skill-empty]").hidden = shown > 0
+  picker.querySelector("[data-skill-scroll]").scrollTop = 0
 }
 
 const updateCount = picker => {
@@ -26,7 +127,9 @@ export const initSkillPickers = () => {
 
     search.addEventListener("input", () => filterCards(picker, search.value))
     // Enter in the search box should not submit the whole form.
-    search.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault() })
+    search.addEventListener("keydown", e => {
+      if (e.key === "Enter") e.preventDefault()
+    })
     picker.addEventListener("change", () => updateCount(picker))
   })
 }

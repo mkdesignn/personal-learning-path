@@ -17,6 +17,9 @@ defmodule LearningPathWeb.ProfileControllerTest do
 
     assert doc |> LazyHTML.query(~s(img[src="/images/skills/postgresql.svg"])) |> Enum.count() ==
              2
+
+    postgres_cards = ~s([data-terms*="|postgres|"][data-parent="SQL"])
+    assert doc |> LazyHTML.query(postgres_cards) |> Enum.count() == 2
   end
 
   test "POST /profiles saves the profile and shows it", %{conn: conn} do

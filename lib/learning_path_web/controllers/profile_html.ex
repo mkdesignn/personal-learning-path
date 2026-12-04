@@ -4,7 +4,7 @@ defmodule LearningPathWeb.ProfileHTML do
   """
   use LearningPathWeb, :html
 
-  alias LearningPathWeb.SkillIcons
+  alias LearningPathWeb.{SkillIcons, SkillSearch}
 
   embed_templates "profile_html/*"
 
@@ -49,19 +49,23 @@ defmodule LearningPathWeb.ProfileHTML do
         <input
           type="search"
           id={"#{@field.id}_search"}
-          placeholder="Search, for example python or react"
+          placeholder="Search, for example vue3, k8s or postgres"
           autocomplete="off"
           aria-label={"Search #{@label}"}
           data-skill-search
         />
       </label>
 
-      <div class="max-h-[28rem] overflow-y-auto rounded-box border border-base-300 p-3">
+      <div
+        class="max-h-[28rem] overflow-y-auto rounded-box border border-base-300 p-3"
+        data-skill-scroll
+      >
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <label
             :for={skill <- @skills}
             data-skill-card
-            data-search={search_text(skill, @parent_names)}
+            data-terms={Enum.join(SkillSearch.terms(skill.name), "|")}
+            data-parent={@parent_names[skill.parent_id]}
             class={[
               "group flex items-center gap-3 rounded-xl border border-base-300 bg-base-100 p-3",
               "cursor-pointer transition duration-150 hover:-translate-y-0.5 hover:shadow-sm",
@@ -119,12 +123,5 @@ defmodule LearningPathWeb.ProfileHTML do
       <% end %>
     </span>
     """
-  end
-
-  defp search_text(skill, parent_names) do
-    [skill.name, parent_names[skill.parent_id]]
-    |> Enum.reject(&is_nil/1)
-    |> Enum.join(" ")
-    |> String.downcase()
   end
 end
