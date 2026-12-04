@@ -1,0 +1,26 @@
+<Layouts.app flash={@flash}>
+  <.header>
+    Your skill profile
+    <:subtitle>Tell us what you know and what you want to learn.</:subtitle>
+  </.header>
+
+  <.form for={@form} id="profile-form" action={~p"/profiles"} class="space-y-6">
+    <.input field={@form[:name]} type="text" label="Name" placeholder="Ada" required />
+
+    <.skill_picker
+      field={@form[:known_skill_ids]}
+      skills={@skills}
+      label="Skills you know"
+      hint="Pick every skill you have used in real work or projects."
+    />
+
+    <.skill_picker
+      field={@form[:goal_skill_ids]}
+      skills={@skills}
+      label="Skills you want to learn"
+      hint="Pick one or more goal skills. We work out what you need first."
+    />
+
+    <.button id="save-profile" variant="primary">Save profile</.button>
+  </.form>
+</Layouts.app>

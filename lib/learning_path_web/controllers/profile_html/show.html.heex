@@ -1,0 +1,19 @@
+<Layouts.app flash={@flash}>
+  <.header>
+    {@profile.name}
+    <:subtitle>Skill profile</:subtitle>
+  </.header>
+
+  <.list>
+    <:item title="Knows">
+      <span id="known-skills">
+        {if @known_skills == [],
+          do: "Nothing yet",
+          else: Enum.map_join(@known_skills, ", ", & &1.name)}
+      </span>
+    </:item>
+    <:item title="Wants to learn">
+      <span id="goal-skills">{Enum.map_join(@goal_skills, ", ", & &1.name)}</span>
+    </:item>
+  </.list>
+</Layouts.app>

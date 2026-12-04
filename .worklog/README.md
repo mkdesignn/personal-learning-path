@@ -91,6 +91,20 @@
 - **Choice:** a project `CLAUDE.md` that imports `AGENTS.md`. From day 2 every session starts inside this repo so its logs hold only this project. The day 1 log gets exported with unrelated context and personal details removed.
 - **Why:** rules in a file apply to every session and can be reviewed in git. Trade-off: the file has to be kept in sync when a decision changes a rule.
 - **Agent's role:** the agent noticed the first session's log was stored under another project and proposed the file. I asked for it to be added.
+- **Commits:** `7708b2b`
+- **Looking back:**
+
+---
+
+### D7. A profile stores skill ids as lists, checked against the graph
+
+- **When:** day 1
+- **Area:** data
+- **Context:** a profile needs the skills a developer knows and the goal skills they want. The skills themselves live in memory, not in the database (D4).
+- **Options considered:** a join table with one row per profile and skill; two list columns on the profile; free text names matched later.
+- **Choice:** two list columns, `known_skill_ids` and `goal_skill_ids`, stored as JSON arrays in SQLite. The changeset drops duplicates, needs at least one goal, and rejects ids that are not in the graph.
+- **Why:** there is no skills table to join with, and gap analysis takes plain lists of ids, so lists need no conversion. Picking skills from the graph keeps ids valid. Trade-off: SQL can't easily ask "who knows MySQL", which this app doesn't need.
+- **Agent's role:** the agent proposed the list columns and wrote the schema, form and tests. Testing showed an empty goal list was accepted, because `validate_length` skips fields that did not change, so the goal check now reads the final value.
 - **Commits:**
 - **Looking back:**
 
