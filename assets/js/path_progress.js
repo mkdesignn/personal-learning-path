@@ -6,7 +6,7 @@
 // the post we note where the form you used sits on screen, and where the other
 // elements with an id on screen sit. After the reload the first of them that
 // still exists is put back at the same spot, so nothing moves under you.
-// Folded sections that were open are opened again first. Then
+// Folded sections marked data-reopen that were open are opened again first. Then
 // the path page glides to the step to work on next, or to the study plan that
 // was just written.
 //
@@ -29,7 +29,9 @@ const placesOnScreen = form => {
   const anchors = [form, ...parents, ...onScreen].filter(el => el.id)
   return {
     y: window.scrollY,
-    open: Array.from(document.querySelectorAll("main details[open][id]"), el => el.id),
+    // Only sections that ask for it (data-reopen), like the list of skills to
+    // add. A study plan open on a step just marked done should fold away.
+    open: Array.from(document.querySelectorAll("main details[data-reopen][open][id]"), el => el.id),
     anchors: anchors.slice(0, 40).map(el => [el.id, el.getBoundingClientRect().top]),
   }
 }

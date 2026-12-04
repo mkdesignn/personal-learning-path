@@ -136,7 +136,7 @@ defmodule LearningPathWeb.ProfileHTML do
     assigns = assign(assigns, :parent_names, Map.new(Skills.list_skills(), &{&1.id, &1.name}))
 
     ~H"""
-    <details id="add-gap" class="group/add mt-8">
+    <details id="add-gap" class="group/add mt-8" data-reopen>
       <summary class="btn btn-outline btn-primary btn-sm list-none [&::-webkit-details-marker]:hidden">
         <.icon name="hero-plus-micro" class="size-4 transition-transform group-open/add:rotate-45" />
         <span class="group-open/add:hidden">Add more skills</span>
