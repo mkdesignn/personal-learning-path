@@ -103,28 +103,11 @@
       </.line_row>
     </ol>
 
-    <.form
+    <.add_skill_picker
       :if={@addable_skills != []}
-      for={%{}}
       action={~p"/profiles/#{@profile}/gaps"}
-      data-keep-scroll
-      id="add-gap-form"
-      class="mt-8 flex flex-wrap items-end gap-3 rounded-box border border-dashed border-base-300 p-4"
-    >
-      <label class="min-w-0 flex-1 basis-60">
-        <span class="block text-sm font-semibold">Add a skill to learn</span>
-        <span class="block text-sm text-base-content/60">
-          It joins your goals, with anything it builds on that you are missing.
-        </span>
-        <select id="add-gap-skill" name="skill_id" class="select mt-2 w-full" required>
-          <option value="">Pick a skill</option>
-          <option :for={skill <- @addable_skills} value={skill.id}>{skill.name}</option>
-        </select>
-      </label>
-      <button id="add-gap" class="btn btn-outline btn-primary">
-        <.icon name="hero-plus-micro" class="size-4" /> Add
-      </button>
-    </.form>
+      skills={@addable_skills}
+    />
 
     <div class="mt-10 flex flex-wrap items-center gap-3 border-t border-base-300 pt-6">
       <%= cond do %>

@@ -27,11 +27,13 @@ defmodule LearningPathWeb.GapControllerTest do
     assert doc |> LazyHTML.query("#remove-gap-#{id("Express.js")}") |> Enum.count() == 0
     # Skills already on the line are not offered again.
     assert doc
-           |> LazyHTML.query(~s(#add-gap-skill option[value="#{id("Kubernetes")}"]))
+           |> LazyHTML.query(
+             ~s(#add-gap-skill button[name="skill_id"][value="#{id("Kubernetes")}"])
+           )
            |> Enum.count() == 1
 
     assert doc
-           |> LazyHTML.query(~s(#add-gap-skill option[value="#{id("Node.js")}"]))
+           |> LazyHTML.query(~s(#add-gap-skill button[name="skill_id"][value="#{id("Node.js")}"]))
            |> Enum.count() == 0
   end
 

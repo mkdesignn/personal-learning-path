@@ -184,7 +184,7 @@
 - **Looking back:**
 
 ### D20. Friendly error pages, and an expired form goes back instead of crashing
-- **When:** day 1. **Area:** interface, security. **Commits:**
+- **When:** day 1. **Area:** interface, security. **Commits:** `81c9b02`
 - **Context:** a form sent after a server restart showed Phoenix's `InvalidCSRFTokenError` page. In dev the session secret is new on every start, so this happens often. The 404 and 500 pages were plain text.
 - **Options considered:** keep the error page; turn off the CSRF check; catch the error, change nothing, and go back to the form's page with a message.
 - **Choice:** the browser pipeline rescues `InvalidCSRFTokenError`, says "This page had expired, so nothing was changed" and goes back to the page in the Referer, only if it is on this site, else to `/`. 404 and 500 get pages in the app's style, and dev shows them too (`debug_errors: false`); the full error still prints in the console.

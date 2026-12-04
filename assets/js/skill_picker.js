@@ -118,8 +118,19 @@ const filterCards = picker => {
 }
 
 const updateCount = picker => {
+  const counter = picker.querySelector("[data-selected-count]")
+  if (!counter) return
   const count = picker.querySelectorAll("input[type=checkbox]:checked").length
-  picker.querySelector("[data-selected-count]").textContent = `${count} selected`
+  counter.textContent = `${count} selected`
+}
+
+// The card shown first: the lowest search order, then the first on the page.
+const bestCard = picker => {
+  const shown = Array.from(picker.querySelectorAll("[data-skill-card]")).filter(card => !card.hidden)
+  return shown.reduce(
+    (best, card) => (!best || Number(card.style.order || 0) < Number(best.style.order || 0) ? card : best),
+    null,
+  )
 }
 
 // A goal can't be a skill you already know: skills ticked in `source` are
@@ -150,9 +161,13 @@ export const initSkillPickers = () => {
       filterCards(picker)
       scroll.scrollTop = 0
     })
-    // Enter in the search box should not submit the whole form.
+    // Enter in the search box should not submit the whole form. In a picker
+    // where each card is a button (data-pick-one), it picks the best match.
     search.addEventListener("keydown", e => {
-      if (e.key === "Enter") e.preventDefault()
+      if (e.key !== "Enter") return
+      e.preventDefault()
+      const best = "pickOne" in picker.dataset && normalize(search.value) !== "" && bestCard(picker)
+      if (best) best.click()
     })
     picker.addEventListener("change", () => updateCount(picker))
 
