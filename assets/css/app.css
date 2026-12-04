@@ -121,3 +121,17 @@
   from { transform: scaleX(1); }
   to { transform: scaleX(0); }
 }
+
+/* The profile line draws itself from the top when the page opens, one row
+   after another (`--i` is the row's place on the line). */
+@keyframes line-reveal {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .line-row {
+    animation: line-reveal 380ms ease-out both;
+    animation-delay: calc(var(--i, 0) * 110ms);
+  }
+}

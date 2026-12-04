@@ -4,6 +4,7 @@ defmodule LearningPathWeb.ProfileController do
   alias LearningPath.Profiles
   alias LearningPath.Profiles.Profile
   alias LearningPath.Skills
+  alias LearningPath.Skills.GapAnalysis
 
   def new(conn, _params) do
     render_form(conn, Profiles.change_profile(%Profile{}))
@@ -25,13 +26,15 @@ defmodule LearningPathWeb.ProfileController do
 
   def show(conn, %{"id" => id}) do
     profile = Profiles.get_profile!(id)
+    gaps = Profiles.analyze_gaps(profile)
 
     render(conn, :show,
       page_title: profile.name,
       profile: profile,
       known_skills: skills_for(profile.known_skill_ids),
       goal_count: length(skills_for(profile.goal_skill_ids)),
-      gaps: Profiles.analyze_gaps(profile)
+      gaps: gaps,
+      gap_tree: GapAnalysis.tree(gaps)
     )
   end
 

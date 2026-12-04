@@ -10,7 +10,7 @@
     <%!-- The gap analysis drawn as a line: what you know, where you are, then
          every missing skill in order, parents first, ending at the last goal. --%>
     <ol id="profile-line">
-      <.stop kind={:passed} first id="known-skills">
+      <.stop kind={:passed} first index={0} id="known-skills">
         <h2 class="font-semibold leading-6">What you know</h2>
         <%= if @known_skills == [] do %>
           <p class="mt-1 text-sm text-base-content/70">
@@ -33,38 +33,24 @@
         </p>
       </.stop>
 
-      <.stop kind={:here} last={@gaps.missing == []}>
+      <.stop kind={:here} index={1} last={@gaps.missing == []}>
         <h2 class="font-semibold leading-6">You are here</h2>
         <p class="mt-1 text-sm text-base-content/70">
           <%= if @gaps.missing == [] do %>
             You already cover every goal. Make a new profile with a bigger goal to keep going.
           <% else %>
-            Each skill below comes after the one it builds on.
+            Each skill sits under the one it builds on. Learn from the top down.
           <% end %>
         </p>
       </.stop>
 
-      <.stop
-        :for={{gap, index} <- Enum.with_index(@gaps.missing, 1)}
-        kind={gap_kind(gap, index == length(@gaps.missing))}
-        last={index == length(@gaps.missing)}
-        data-gap={if gap.reason == :goal, do: "goal", else: "prerequisite"}
-      >
-        <div class="-mt-1.5 flex items-center gap-3">
-          <.skill_icon name={gap.skill.name} />
-          <div class="min-w-0">
-            <h2 class="truncate text-lg font-semibold">{gap.skill.name}</h2>
-            <p class="text-sm text-base-content/60">{reason_text(gap)}</p>
-          </div>
-        </div>
-        <p
-          :if={hint = builds_on_text(gap)}
-          class="mt-2 ml-12 inline-flex items-center gap-2 rounded-full bg-base-200 py-0.5 pr-3 pl-0.5 text-sm"
-        >
-          <.skill_icon name={elem(gap.builds_on, 1).name} size={:sm} />
-          {hint}
-        </p>
-      </.stop>
+      <.gap_row
+        :for={{row, i} <- Enum.with_index(gap_rows(@gap_tree))}
+        row={row}
+        index={i + 2}
+        last={i == length(@gaps.missing) - 1}
+        start={i == 0}
+      />
     </ol>
 
     <div class="mt-10 border-t border-base-300 pt-6">

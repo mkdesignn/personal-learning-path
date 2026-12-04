@@ -50,6 +50,33 @@ defmodule LearningPath.Skills.GapAnalysis do
     end
   end
 
+  @type branch :: %{gap: Gap.t(), children: [branch()]}
+
+  @doc """
+  The missing skills as a tree: each gap sits under the missing skill it builds on.
+
+  A gap whose parent is known (or has no parent) is a root. Roots and children
+  keep the order of `missing`, so a tree read top to bottom is still a valid
+  learning order: JavaScript, then Node.js, then Express.js.
+  """
+  @spec tree(t()) :: [branch()]
+  def tree(%__MODULE__{missing: missing}) do
+    missing_ids = MapSet.new(missing, & &1.skill.id)
+
+    by_parent =
+      Enum.group_by(missing, fn %Gap{skill: skill} ->
+        if MapSet.member?(missing_ids, skill.parent_id), do: skill.parent_id, else: :root
+      end)
+
+    branches(by_parent, :root)
+  end
+
+  defp branches(by_parent, key) do
+    for gap <- Map.get(by_parent, key, []) do
+      %{gap: gap, children: branches(by_parent, gap.skill.id)}
+    end
+  end
+
   defp fetch_all(graph, ids) do
     Enum.reduce_while(ids, {:ok, []}, fn id, {:ok, acc} ->
       case Graph.fetch(graph, id) do

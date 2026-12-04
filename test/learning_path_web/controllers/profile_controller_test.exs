@@ -83,7 +83,7 @@ defmodule LearningPathWeb.ProfileControllerTest do
     @kubernetes 88
 
     defp gap_names(doc, selector) do
-      doc |> LazyHTML.query(selector <> " h2") |> Enum.map(&LazyHTML.text/1)
+      doc |> LazyHTML.query(selector <> " h2 .truncate") |> Enum.map(&LazyHTML.text/1)
     end
 
     test "missing skills in order, with why each is needed and what it builds on", %{conn: conn} do
@@ -120,6 +120,48 @@ defmodule LearningPathWeb.ProfileControllerTest do
 
       assert doc |> LazyHTML.query("#profile-line [data-gap]") |> Enum.count() == 0
       assert doc |> LazyHTML.query("#profile-summary") |> LazyHTML.text() =~ "You already cover"
+    end
+
+    test "draws each missing skill under the one it builds on", %{conn: conn} do
+      names = ~w(JavaScript Express.js TypeScript PostgreSQL)
+
+      ids =
+        for name <- names, into: %{} do
+          {:ok, skill} = LearningPath.Skills.find_skill_by_name(name)
+          {name, skill.id}
+        end
+
+      {:ok, profile} =
+        LearningPath.Profiles.create_profile(%{
+          "name" => "Ada",
+          "known_skill_ids" => [ids["PostgreSQL"]],
+          "goal_skill_ids" => [ids["Express.js"], ids["TypeScript"]]
+        })
+
+      doc =
+        conn |> get(~p"/profiles/#{profile}") |> html_response(200) |> LazyHTML.from_document()
+
+      rows = LazyHTML.query(doc, "#profile-line [data-gap]")
+
+      depths =
+        Enum.map(rows, fn row ->
+          {row |> LazyHTML.query("h2 .truncate") |> LazyHTML.text(),
+           row |> LazyHTML.attribute("data-depth") |> hd()}
+        end)
+
+      assert depths == [
+               {"JavaScript", "0"},
+               {"Node.js", "1"},
+               {"Express.js", "2"},
+               {"TypeScript", "1"}
+             ]
+
+      assert doc |> LazyHTML.query("#start-here") |> Enum.count() == 1
+
+      reasons =
+        doc |> LazyHTML.query("#profile-line [data-gap] h2 + p") |> Enum.map(&LazyHTML.text/1)
+
+      assert "Needed first for Node.js and TypeScript" in reasons
     end
   end
 end

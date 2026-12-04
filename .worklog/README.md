@@ -175,6 +175,20 @@
 - **Choice:** `Profiles.analyze_gaps/1` runs the analysis for a saved profile and skips ids no longer in the graph. The profile page draws each missing skill as a stop after "you are here", parents first, with why it is needed and what it builds on. Goals covered through a known child show as covered. A "builds on" hint now prefers a parent you ticked, then a known sibling, then a parent known through a child.
 - **Why:** the line reads in the same order you would learn, and the path page can add estimates and progress to the same stops. The hint change came from seeing "Node.js: similar to Vue.js" on the page: under JavaScript, siblings are different tools, while under SQL they are alike.
 - **Agent's role:** the agent wrote the context function, the page and the tests, spotted the wrong hint in a browser screenshot, and proposed the new order.
+- **Commits:** `3e3ebef`
+- **Looking back:**
+
+---
+
+### D13. Gaps drawn as a branching line, drawn in on load
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** the flat list didn't show which skill unlocks which. I asked for a hierarchy and some motion on the line.
+- **Options considered:** indent only; nested lists; a tree flattened into rows with the connectors worked out on the server.
+- **Choice:** `GapAnalysis.tree/1` puts each gap under the missing skill it builds on, in learning order. The view turns the tree into rows with metro-style branches, names every skill a step unlocks, and marks the first step "Start here". Rows draw in from the top on load, with no motion for people who turn it off.
+- **Why:** rows keep the lines exact at any depth with plain CSS and no client code. The tree is core logic, so it lives in Elixir with tests.
+- **Agent's role:** the agent wrote the tree, the rows and the animation, checked them on desktop and phone, and named all unlocked skills after seeing "Needed first for Express.js" on a step that Next.js needs too.
 - **Commits:**
 - **Looking back:**
 

@@ -155,7 +155,8 @@ defmodule LearningPathWeb.ProfileHTML do
   a goal, or the last stop. The rail is grey up to "you are here" (ground already
   covered) and green after it. `first` and `last` end the rail at the marker.
   """
-  attr :kind, :atom, required: true, values: [:passed, :here, :step, :goal, :terminus]
+  attr :kind, :atom, required: true, values: [:passed, :here]
+  attr :index, :integer, default: 0, doc: "position on the line, for the draw-in delay"
   attr :first, :boolean, default: false
   attr :last, :boolean, default: false
   attr :rest, :global
@@ -163,7 +164,7 @@ defmodule LearningPathWeb.ProfileHTML do
 
   def stop(assigns) do
     ~H"""
-    <li class="relative grid grid-cols-[2rem_1fr] gap-x-4" {@rest}>
+    <li class="line-row relative grid grid-cols-[2rem_1fr] gap-x-4" style={"--i: #{@index}"} {@rest}>
       <span
         :if={!@first}
         aria-hidden="true"
@@ -184,10 +185,7 @@ defmodule LearningPathWeb.ProfileHTML do
         <span class={[
           "block rounded-full",
           @kind == :passed && "size-3.5 bg-base-content/40",
-          @kind == :here && "size-5 bg-secondary ring-4 ring-secondary/30",
-          @kind == :step && "size-3 border-[3px] border-primary bg-base-100",
-          @kind == :goal && "size-4 border-4 border-primary bg-base-100",
-          @kind == :terminus && "size-6 border-[6px] border-primary bg-base-100"
+          @kind == :here && "size-5 bg-secondary ring-4 ring-secondary/30"
         ]} />
       </span>
       <div class={["min-w-0", !@last && "pb-8"]}>
@@ -197,14 +195,145 @@ defmodule LearningPathWeb.ProfileHTML do
     """
   end
 
-  @doc "The marker for a missing skill: the last one ends the line."
-  def gap_kind(_gap, true = _last?), do: :terminus
-  def gap_kind(%Gap{reason: :goal}, _last?), do: :goal
-  def gap_kind(%Gap{}, _last?), do: :step
+  @doc """
+  Flattens the gap tree into rows, each with what to draw in the columns to its left.
 
-  @doc "Why a skill is missing, in words."
-  def reason_text(%Gap{reason: :goal}), do: "Goal"
-  def reason_text(%Gap{reason: {:prerequisite_for, next}}), do: "Needed first for #{next.name}"
+  Every column is 2rem wide, the width of the main line's column. A row at depth
+  `d` has `guides` for columns `0..d-2` (`:line` where an ancestor's branch goes
+  on below it), a `connector` in column `d-1` (`:tee` when a sibling or the main
+  line follows, `:elbow` when this is the last branch), and its own marker in
+  column `d`. `up` joins a root to the main line above it, and `down` carries
+  the line on to the row's children or the next root.
+  """
+  def gap_rows(tree) do
+    last = length(tree) - 1
+
+    tree
+    |> Enum.with_index()
+    |> Enum.flat_map(fn {branch, i} -> rows(branch, 0, [], nil, i < last) end)
+  end
+
+  defp rows(%{gap: gap, children: children}, depth, guides, connector, line_goes_on?) do
+    row = %{
+      gap: gap,
+      needed_for: Enum.map(children, & &1.gap.skill.name),
+      depth: depth,
+      guides: guides,
+      connector: connector,
+      up: depth == 0,
+      down: children != [] or line_goes_on?
+    }
+
+    child_guides =
+      if depth == 0, do: [], else: guides ++ [if(connector == :tee, do: :line, else: :blank)]
+
+    last = length(children) - 1
+
+    child_rows =
+      children
+      |> Enum.with_index()
+      |> Enum.flat_map(fn {child, i} ->
+        child_connector = if i < last or line_goes_on?, do: :tee, else: :elbow
+        rows(child, depth + 1, child_guides, child_connector, false)
+      end)
+
+    [row | child_rows]
+  end
+
+  @doc """
+  One missing skill on the line, drawn from the columns `gap_rows/1` worked out.
+  `start` marks the first skill to learn with a pulse and a label.
+  """
+  attr :row, :map, required: true
+  attr :index, :integer, required: true
+  attr :last, :boolean, default: false
+  attr :start, :boolean, default: false
+
+  def gap_row(assigns) do
+    ~H"""
+    <li
+      class="line-row relative flex"
+      style={"--i: #{@index}"}
+      data-gap={if @row.gap.reason == :goal, do: "goal", else: "prerequisite"}
+      data-depth={@row.depth}
+    >
+      <span :for={guide <- @row.guides} class="relative w-8 shrink-0" aria-hidden="true">
+        <span :if={guide == :line} class="absolute inset-y-0 left-4 w-1 -translate-x-1/2 bg-primary" />
+      </span>
+      <span :if={@row.connector} class="relative w-8 shrink-0" aria-hidden="true">
+        <%!-- The rounded corner that turns from the parent's line into this branch. --%>
+        <span class="absolute top-0 right-0 left-[calc(1rem-2px)] h-[calc(0.75rem+2px)] rounded-bl-[10px] border-b-4 border-l-4 border-primary" />
+        <span
+          :if={@row.connector == :tee}
+          class="absolute top-3 bottom-0 left-4 w-1 -translate-x-1/2 bg-primary"
+        />
+      </span>
+      <span class="relative w-8 shrink-0" aria-hidden="true">
+        <span :if={@row.up} class="absolute top-0 left-4 h-3 w-1 -translate-x-1/2 bg-primary" />
+        <span
+          :if={@row.connector}
+          class="absolute top-3 left-0 h-1 w-4 -translate-y-1/2 bg-primary"
+        />
+        <span :if={@row.down} class="absolute top-3 bottom-0 left-4 w-1 -translate-x-1/2 bg-primary" />
+        <span class="relative z-10 flex h-6 items-center justify-center">
+          <span
+            :if={@start}
+            class="absolute size-5 rounded-full bg-primary/40 motion-safe:animate-ping"
+          />
+          <span class={[
+            "relative block rounded-full border-primary bg-base-100",
+            if(@row.gap.reason == :goal,
+              do: "size-5 border-[5px]",
+              else: "size-3.5 border-[3px]"
+            )
+          ]} />
+        </span>
+      </span>
+      <div class={["min-w-0 flex-1 pl-4", !@last && "pb-7"]}>
+        <div class="-mt-1.5 flex items-center gap-3">
+          <.skill_icon name={@row.gap.skill.name} />
+          <div class="min-w-0">
+            <h2 class="flex items-center gap-2 text-lg font-semibold">
+              <span class="truncate">{@row.gap.skill.name}</span>
+              <span
+                :if={@start}
+                id="start-here"
+                class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-content"
+              >
+                Start here
+              </span>
+            </h2>
+            <p class="text-sm text-base-content/60">{reason_text(@row)}</p>
+          </div>
+        </div>
+        <p
+          :if={hint = builds_on_text(@row.gap)}
+          class="mt-2 ml-12 inline-flex items-center gap-2 rounded-full bg-base-200 py-0.5 pr-3 pl-0.5 text-sm"
+        >
+          <.skill_icon name={elem(@row.gap.builds_on, 1).name} size={:sm} />
+          {hint}
+        </p>
+      </div>
+    </li>
+    """
+  end
+
+  @doc """
+  Why a skill is missing, in words, naming every missing skill that builds on
+  it: "Needed first for Express.js and Next.js".
+  """
+  def reason_text(%{gap: %Gap{reason: :goal}, needed_for: []}), do: "Goal"
+
+  def reason_text(%{gap: %Gap{reason: :goal}, needed_for: names}),
+    do: "Goal, and needed first for #{join_names(names)}"
+
+  def reason_text(%{gap: %Gap{reason: {:prerequisite_for, next}}, needed_for: []}),
+    do: "Needed first for #{next.name}"
+
+  def reason_text(%{needed_for: names}), do: "Needed first for #{join_names(names)}"
+
+  defp join_names([one]), do: one
+  defp join_names(names), do: "#{Enum.join(Enum.drop(names, -1), ", ")} and #{List.last(names)}"
 
   @doc "What a missing skill builds on, in words, or nil."
   def builds_on_text(%Gap{builds_on: {:sibling, skill}}),

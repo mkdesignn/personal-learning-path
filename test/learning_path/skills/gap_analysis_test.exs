@@ -89,6 +89,34 @@ defmodule LearningPath.Skills.GapAnalysisTest do
     assert %Gap{builds_on: {:parent, %Skill{name: "JavaScript"}}} = gap_for(result, @node)
   end
 
+  describe "tree/1" do
+    defp shape(branches) do
+      Enum.map(branches, fn %{gap: gap, children: children} ->
+        {gap.skill.name, shape(children)}
+      end)
+    end
+
+    test "puts each gap under the missing skill it builds on", %{graph: graph} do
+      {:ok, result} = GapAnalysis.analyze(graph, [], [@typescript, @postgres, @node])
+
+      assert shape(GapAnalysis.tree(result)) == [
+               {"JavaScript", [{"TypeScript", []}, {"Node.js", []}]},
+               {"SQL", [{"PostgreSQL", []}]}
+             ]
+    end
+
+    test "a gap whose parent is known is a root", %{graph: graph} do
+      {:ok, result} = GapAnalysis.analyze(graph, [@javascript], [@typescript, @node])
+
+      assert shape(GapAnalysis.tree(result)) == [{"TypeScript", []}, {"Node.js", []}]
+    end
+
+    test "nothing missing gives an empty tree", %{graph: graph} do
+      {:ok, result} = GapAnalysis.analyze(graph, [@sql], [@sql])
+      assert GapAnalysis.tree(result) == []
+    end
+  end
+
   test "ignores known skills that are not in the graph", %{graph: graph} do
     assert {:ok, %GapAnalysis{}} = GapAnalysis.analyze(graph, [9999], [@php])
   end
