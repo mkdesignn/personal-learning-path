@@ -25,6 +25,18 @@ defmodule LearningPath.PathsTest do
   end
 
   describe "create_path/1" do
+    test "more years as a developer means fewer hours, and editing them updates the path" do
+      profile = profile([], ["Express.js"])
+      {:ok, path} = Paths.create_path(profile)
+      # JavaScript, Node.js, Express.js with 4 years: the baseline.
+      assert Enum.map(path.steps, & &1.hours) == [40, 25, 15]
+
+      {:ok, profile} = Profiles.update_profile(profile, %{"experience_years" => 12})
+      {:ok, path, nil} = Paths.sync_path(profile)
+      assert Enum.map(path.steps, & &1.hours) == [30, 20, 10]
+      assert path.total_hours == 60
+    end
+
     test "saves the gaps as steps, each right after the skill it builds on" do
       profile = profile(["MySQL"], ["Express.js", "TypeScript", "PostgreSQL"])
 
@@ -94,6 +106,17 @@ defmodule LearningPath.PathsTest do
       assert Estimate.hours(1, {:sibling, :x}, :beginner) == 20
       assert Estimate.hours(1, {:sibling, :x}, :advanced) == 10
       assert Estimate.hours(0, {:parent, :x}, :beginner) == 35
+    end
+
+    test "years as a developer change the hours" do
+      # JavaScript, 40 hours for 2 to 4 years.
+      assert Estimate.hours(0, nil, :intermediate, 0) == 50
+      assert Estimate.hours(0, nil, :intermediate, 3) == 40
+      assert Estimate.hours(0, nil, :intermediate, 6) == 35
+      assert Estimate.hours(0, nil, :intermediate, 12) == 30
+      # Unknown years change nothing, and the floor of 5 hours stays.
+      assert Estimate.hours(0, nil, :intermediate, nil) == 40
+      assert Estimate.hours(2, {:sibling, :x}, :advanced, 20) == 5
       assert Estimate.hours(0, {:parent, :x}, :advanced) == 25
     end
 

@@ -17,6 +17,13 @@ defmodule LearningPath.Paths.Estimate do
   | sibling   | x 0.75   | x 0.5        | x 0.4    |
   | parent    | x 0.9    | x 0.75       | x 0.6    |
 
+  * Years as a developer. Experience makes any new skill faster to pick up,
+    even one unrelated to what you know. 2 to 4 years is the baseline.
+
+  | Years as a developer | 0 to 1 | 2 to 4 | 5 to 9 | 10 or more |
+  |----------------------|--------|--------|--------|------------|
+  | Hours                | x 1.2  | x 1.0  | x 0.9  | x 0.8      |
+
   Hours are rounded to the nearest 5, and never go below 5.
   """
 
@@ -34,13 +41,22 @@ defmodule LearningPath.Paths.Estimate do
   @doc """
   Hours for a skill at `depth` in the graph. `known_level` is how well the
   developer knows the skill it builds on; skills only implied by another skill
-  count as intermediate.
+  count as intermediate. `experience_years` is their years as a developer.
   """
-  @spec hours(non_neg_integer(), builds_on(), atom()) :: pos_integer()
-  def hours(depth, builds_on, known_level \\ :intermediate) do
+  @spec hours(non_neg_integer(), builds_on(), atom(), non_neg_integer() | nil) :: pos_integer()
+  def hours(depth, builds_on, known_level \\ :intermediate, experience_years \\ nil) do
     base = Map.get(@base_hours, depth, @deeper_hours)
-    max(5, round(base * factor(builds_on, known_level) / 5) * 5)
+    hours = base * factor(builds_on, known_level) * experience_factor(experience_years)
+    max(5, round(hours / 5) * 5)
   end
+
+  @doc "How years as a developer change the hours. Unknown years change nothing."
+  @spec experience_factor(non_neg_integer() | nil) :: float()
+  def experience_factor(nil), do: 1.0
+  def experience_factor(years) when years <= 1, do: 1.2
+  def experience_factor(years) when years <= 4, do: 1.0
+  def experience_factor(years) when years <= 9, do: 0.9
+  def experience_factor(_years), do: 0.8
 
   defp factor({kind, _skill}, level), do: @factors |> Map.fetch!(kind) |> Map.fetch!(level)
   defp factor(nil, _level), do: 1.0

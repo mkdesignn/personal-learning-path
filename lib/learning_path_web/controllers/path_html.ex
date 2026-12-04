@@ -67,6 +67,27 @@ defmodule LearningPathWeb.PathHTML do
 
   def change_date(_change), do: "recently"
 
+  @doc "How years as a developer changed the hours, for the note under the path."
+  def experience_note(nil),
+    do: "Add your years as a developer to the profile to fit the hours to you."
+
+  def experience_note(years) do
+    lead = "With #{count(years, "year", "years")} as a developer,"
+
+    case LearningPath.Paths.Estimate.experience_factor(years) do
+      1.0 ->
+        "#{lead} the hours are as above."
+
+      factor when factor < 1 ->
+        "#{lead} every step takes #{percent(1 - factor)} less."
+
+      factor ->
+        "#{lead} every step takes #{percent(factor - 1)} more, to leave room for the basics."
+    end
+  end
+
+  defp percent(share), do: "#{round(share * 100)}%"
+
   @doc "How a step's progress state is drawn on the line."
   def line_status(:done), do: :done
   def line_status(:next), do: :next

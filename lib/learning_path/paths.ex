@@ -67,7 +67,8 @@ defmodule LearningPath.Paths do
           Estimate.hours(
             Skills.level(gap.skill.id),
             gap.builds_on,
-            known_level(profile, gap.builds_on)
+            known_level(profile, gap.builds_on),
+            profile.experience_years
           ),
         builds_on_skill_id: builds_on_id,
         builds_on_kind: builds_on_kind
