@@ -67,7 +67,7 @@ defmodule LearningPath.StudyPlans do
     with %Step{} = step <- Enum.find(steps, &(&1.id == step_id)) || {:error, :not_found},
          {:ok, facts} <- facts(profile, steps, step) do
       {plan, source} =
-        case ask_gemini(facts, opts) do
+        case ask_llm(facts, opts) do
           {:ok, plan} -> {plan, :gemini}
           {:error, reason} -> {Fallback.plan(facts), {:fallback, reason}}
         end
@@ -185,15 +185,14 @@ defmodule LearningPath.StudyPlans do
 
   def validate(_answer), do: :error
 
-  defp ask_gemini(facts, opts) do
-    with {:ok, answer} <- LLM.generate_json(@system, prompt(facts), @schema, opts),
-         {:ok, plan} <- validate(answer) |> invalid_as_error() do
-      {:ok, plan}
+  defp ask_llm(facts, opts) do
+    with {:ok, answer} <- LLM.generate_json(@system, prompt(facts), @schema, opts) do
+      case validate(answer) do
+        {:ok, plan} -> {:ok, plan}
+        :error -> {:error, :invalid_plan}
+      end
     end
   end
-
-  defp invalid_as_error(:error), do: {:error, :invalid_plan}
-  defp invalid_as_error(ok), do: ok
 
   defp focus(items) do
     items = Enum.map(items, &text(&1, @max_focus_item))

@@ -35,8 +35,6 @@ defmodule LearningPathWeb.ProfileController do
     render_form(conn, Profiles.change_profile(profile), profile)
   end
 
-  # Saving can change the gaps, so the path (if there is one) is rebuilt,
-  # keeping the steps already done, and the message says what changed.
   def delete(conn, %{"id" => id}) do
     profile = Profiles.get_profile!(id)
     {:ok, _profile} = Profiles.delete_profile(profile)
@@ -46,6 +44,8 @@ defmodule LearningPathWeb.ProfileController do
     |> redirect(to: ~p"/profiles")
   end
 
+  # Saving can change the gaps, so the path (if there is one) is rebuilt,
+  # keeping the steps already done, and the message says what changed.
   def update(conn, %{"id" => id, "profile" => profile_params}) do
     profile = Profiles.get_profile!(id)
 

@@ -38,6 +38,15 @@ defmodule LearningPath.PathsTest do
       assert Estimate.weeks(81, 20) == 5
     end
 
+    test "the schedule counts only the hours left, at the path's pace" do
+      # JavaScript (40 h), Node.js (25 h), Express.js (15 h).
+      {:ok, path} = Paths.create_path(profile([], ["Express.js"]))
+      {:ok, path} = Paths.set_step_done(path, hd(path.steps).id, true)
+
+      assert Paths.schedule(path, ~D[2026-12-04]) ==
+               %{hours_left: 40, weeks: 4, finish_on: ~D[2027-01-01]}
+    end
+
     test "days taken counts from building the path to the last tick" do
       {:ok, path} = Paths.create_path(profile([], ["TypeScript"]))
       assert Paths.days_taken(path) == nil

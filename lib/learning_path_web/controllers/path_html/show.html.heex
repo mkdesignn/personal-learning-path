@@ -52,13 +52,7 @@
                 value={hours}
                 id={"pace-#{hours}"}
                 aria-pressed={to_string(hours == @path.hours_per_week)}
-                class={[
-                  "cursor-pointer rounded-[calc(var(--radius-field)-2px)] px-2.5 py-1 font-medium tabular-nums transition-colors",
-                  if(hours == @path.hours_per_week,
-                    do: "bg-primary text-primary-content",
-                    else: "text-base-content/70 hover:bg-base-200 hover:text-base-content"
-                  )
-                ]}
+                class={[segment_class(), "font-medium tabular-nums"]}
               >
                 {hours} h a week
               </button>

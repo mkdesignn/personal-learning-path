@@ -6,6 +6,10 @@ defmodule LearningPathWeb.PathHTML do
 
   import LearningPathWeb.LineComponents
 
+  alias LearningPath.Paths
+  alias LearningPath.Paths.Estimate
+  alias LearningPath.Skills
+
   embed_templates "path_html/*"
 
   @doc """
@@ -37,35 +41,37 @@ defmodule LearningPathWeb.PathHTML do
   defp skill_names(ids),
     do:
       ids
-      |> LearningPath.Skills.fetch_skills()
+      |> Skills.fetch_skills()
       |> Enum.map(& &1.name)
-      |> LearningPath.Skills.join_names()
+      |> Skills.join_names()
 
   # Only when the step to work on moved. Changes saved before this was
   # recorded have no "next_after".
   defp next_text(%{"next_before" => before, "next_after" => next})
        when not is_nil(next) and next != before,
-       do: "Up next is now #{LearningPath.Skills.name(next)}."
+       do: "Up next is now #{Skills.name(next)}."
 
   defp next_text(_change), do: nil
 
-  @doc "The day of a change, like \"4 Dec\"."
-  def change_day(%{"at" => at}) do
-    case DateTime.from_iso8601(at) do
-      {:ok, at, _} -> "#{at.day} #{Calendar.strftime(at, "%b")}"
-      _ -> "Earlier"
-    end
-  end
+  @doc "The day of a change, like \"4 Dec\", or \"Earlier\" for a change with no day."
+  def change_day(change), do: changed_on(change) || "Earlier"
 
   @doc "When a path last changed, like \"on 4 Dec\"."
-  def change_date(%{"at" => at}) do
-    case DateTime.from_iso8601(at) do
-      {:ok, at, _} -> "on #{at.day} #{Calendar.strftime(at, "%b")}"
-      _ -> "recently"
+  def change_date(change) do
+    case changed_on(change) do
+      nil -> "recently"
+      day -> "on #{day}"
     end
   end
 
-  def change_date(_change), do: "recently"
+  defp changed_on(%{"at" => at}) when is_binary(at) do
+    case DateTime.from_iso8601(at) do
+      {:ok, at, _offset} -> Calendar.strftime(at, "%-d %b")
+      _ -> nil
+    end
+  end
+
+  defp changed_on(_change), do: nil
 
   @doc "How years as a developer changed the hours, for the note under the path."
   def experience_note(nil),
@@ -74,7 +80,7 @@ defmodule LearningPathWeb.PathHTML do
   def experience_note(years) do
     lead = "With #{count(years, "year", "years")} as a developer,"
 
-    case LearningPath.Paths.Estimate.experience_factor(years) do
+    case Estimate.experience_factor(years) do
       1.0 ->
         "#{lead} the hours are as above."
 
@@ -94,6 +100,40 @@ defmodule LearningPathWeb.PathHTML do
       do: Calendar.strftime(date, "%-d %b"),
       else: Calendar.strftime(date, "%-d %b %Y")
   end
+
+  @doc """
+  A path's steps as nodes for the line (see `LearningPathWeb.LineComponents`),
+  each with its progress state. Steps whose skill left the graph are skipped,
+  so an old path still opens.
+  """
+  def step_nodes(path) do
+    states = Paths.step_states(path)
+
+    for step <- path.steps, {:ok, skill} <- [Skills.fetch_skill(step.skill_id)] do
+      %{
+        step: step,
+        status: states[step.id],
+        undoable?: Paths.undoable?(path, step),
+        skill: skill,
+        goal?: step.goal,
+        depth: step.depth,
+        hours: step.hours,
+        builds_on: builds_on(step)
+      }
+    end
+  end
+
+  defp builds_on(%{builds_on_skill_id: nil}), do: nil
+
+  defp builds_on(%{builds_on_skill_id: id, builds_on_kind: kind}) do
+    case Skills.fetch_skill(id) do
+      {:ok, skill} -> {builds_on_kind(kind), skill}
+      :error -> nil
+    end
+  end
+
+  defp builds_on_kind("parent"), do: :parent
+  defp builds_on_kind("sibling"), do: :sibling
 
   @doc "How a step's progress state is drawn on the line."
   def line_status(:done), do: :done
@@ -182,7 +222,7 @@ defmodule LearningPathWeb.PathHTML do
         >
           <label
             :for={{value, label} <- [{"ai", "With #{@llm}"}, {"graph", "Without AI"}]}
-            class="cursor-pointer rounded-[calc(var(--radius-field)-2px)] px-2.5 py-1 font-medium text-base-content/70 transition-colors hover:text-base-content has-checked:bg-primary has-checked:text-primary-content has-focus-visible:ring-2 has-focus-visible:ring-primary/50"
+            class={[segment_class(), "font-medium"]}
           >
             <input
               type="radio"

@@ -88,10 +88,8 @@ defmodule LearningPath.Paths do
   defp insert_path([], _profile), do: {:error, :nothing_to_learn}
 
   defp insert_path(steps, profile) do
-    total = steps |> Enum.map(& &1.hours) |> Enum.sum()
-
     Multi.new()
-    |> Multi.insert(:path, %Path{profile_id: profile.id, total_hours: total})
+    |> Multi.insert(:path, %Path{profile_id: profile.id, total_hours: sum_hours(steps)})
     |> Multi.insert_all(:steps, Step, fn %{path: path} ->
       Enum.map(steps, &Map.put(&1, :path_id, path.id))
     end)
@@ -127,51 +125,13 @@ defmodule LearningPath.Paths do
   end
 
   defp rebuild(path, new_steps) do
-    old = Map.new(path.steps, &{&1.skill_id, &1})
-    new_ids = Enum.map(new_steps, & &1.skill_id)
-
-    steps =
-      Enum.map(new_steps, fn step ->
-        old_step = old[step.skill_id]
-        carried = Map.new(@carried_fields, &{&1, old_step && Map.get(old_step, &1)})
-        step |> Map.merge(carried) |> Map.put(:path_id, path.id)
-      end)
-
-    next_before = progress(path).next_step
-    next_after = Enum.find(steps, &is_nil(&1[:completed_at]))
-
-    change = %{
-      "added" => Enum.reject(new_ids, &Map.has_key?(old, &1)),
-      "removed" => path.steps |> Enum.map(& &1.skill_id) |> Enum.reject(&(&1 in new_ids)),
-      "kept_done" => Enum.count(steps, &(&1[:completed_at] != nil)),
-      "next_before" => next_before && next_before.skill_id,
-      "next_after" => next_after && next_after.skill_id,
-      "at" => DateTime.utc_now(:second) |> DateTime.to_iso8601()
-    }
-
+    steps = carry_progress(path, new_steps)
+    change = describe_change(path, steps)
     changed? = change["added"] != [] or change["removed"] != []
 
     Multi.new()
     |> Multi.delete_all(:old_steps, where(Step, path_id: ^path.id))
-    |> then(fn multi ->
-      if steps == [] do
-        Multi.delete(multi, :path, path)
-      else
-        multi
-        |> Multi.insert_all(:steps, Step, steps)
-        |> Multi.update(
-          :path,
-          Ecto.Changeset.change(path,
-            total_hours: steps |> Enum.map(& &1.hours) |> Enum.sum(),
-            changes:
-              if(changed?,
-                do: Enum.take([change | path.changes || []], Path.changes_kept()),
-                else: path.changes
-              )
-          )
-        )
-      end
-    end)
+    |> save_steps(path, steps, if(changed?, do: change))
     |> Repo.transaction()
     |> case do
       {:ok, _} when steps == [] ->
@@ -183,6 +143,52 @@ defmodule LearningPath.Paths do
       {:error, _op, reason, _changes} ->
         {:error, reason}
     end
+  end
+
+  # A step whose skill was on the old path keeps its done state and plan.
+  defp carry_progress(path, new_steps) do
+    old = Map.new(path.steps, &{&1.skill_id, &1})
+
+    Enum.map(new_steps, fn step ->
+      old_step = old[step.skill_id]
+      carried = Map.new(@carried_fields, &{&1, old_step && Map.get(old_step, &1)})
+      step |> Map.merge(carried) |> Map.put(:path_id, path.id)
+    end)
+  end
+
+  # Skill ids added and removed, done steps kept, and where "up next" was and is.
+  defp describe_change(path, steps) do
+    old_ids = Enum.map(path.steps, & &1.skill_id)
+    new_ids = Enum.map(steps, & &1.skill_id)
+    next_before = progress(path).next_step
+    next_after = Enum.find(steps, &is_nil(&1.completed_at))
+
+    %{
+      "added" => new_ids -- old_ids,
+      "removed" => old_ids -- new_ids,
+      "kept_done" => Enum.count(steps, &(&1.completed_at != nil)),
+      "next_before" => next_before && next_before.skill_id,
+      "next_after" => next_after && next_after.skill_id,
+      "at" => DateTime.utc_now(:second) |> DateTime.to_iso8601()
+    }
+  end
+
+  # No steps left: the path goes. Otherwise the new steps go in, and a change
+  # that added or removed skills joins the path's history.
+  defp save_steps(multi, path, [], _change), do: Multi.delete(multi, :path, path)
+
+  defp save_steps(multi, path, steps, change) do
+    changes =
+      if change,
+        do: Enum.take([change | path.changes || []], Path.changes_kept()),
+        else: path.changes
+
+    multi
+    |> Multi.insert_all(:steps, Step, steps)
+    |> Multi.update(
+      :path,
+      Ecto.Changeset.change(path, total_hours: sum_hours(steps), changes: changes)
+    )
   end
 
   ## Progress
@@ -201,8 +207,8 @@ defmodule LearningPath.Paths do
         }
   def progress(%Path{steps: steps}) do
     done = Enum.filter(steps, &done?/1)
-    total_hours = steps |> Enum.map(& &1.hours) |> Enum.sum()
-    done_hours = done |> Enum.map(& &1.hours) |> Enum.sum()
+    total_hours = sum_hours(steps)
+    done_hours = sum_hours(done)
 
     %{
       done_steps: length(done),
@@ -213,6 +219,26 @@ defmodule LearningPath.Paths do
       # Steps are in learning order, so the first one not done always has the
       # step it builds on done already.
       next_step: Enum.find(steps, &(not done?(&1)))
+    }
+  end
+
+  @doc """
+  When the path will be done at its pace: the hours left, the weeks they take,
+  and the day you finish if you start `today`.
+  """
+  @spec schedule(Path.t(), Date.t()) :: %{
+          hours_left: non_neg_integer(),
+          weeks: non_neg_integer(),
+          finish_on: Date.t()
+        }
+  def schedule(%Path{hours_per_week: pace} = path, %Date{} = today) do
+    %{done_hours: done, total_hours: total} = progress(path)
+    left = total - done
+
+    %{
+      hours_left: left,
+      weeks: Estimate.weeks(left, pace),
+      finish_on: Estimate.finish_date(left, pace, today)
     }
   end
 
@@ -325,6 +351,8 @@ defmodule LearningPath.Paths do
   end
 
   defp done?(%Step{completed_at: completed_at}), do: completed_at != nil
+
+  defp sum_hours(steps), do: steps |> Enum.map(& &1.hours) |> Enum.sum()
 
   # How well the profile knows the skill a gap builds on. A skill known only
   # because a child of it is known has no level of its own: intermediate.
