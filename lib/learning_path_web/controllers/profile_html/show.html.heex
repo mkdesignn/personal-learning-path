@@ -9,8 +9,9 @@
 
     <%!-- The gap analysis drawn as a line: what you know, where you are, then
          every missing skill in order, parents first, ending at the last goal. --%>
-    <ol id="profile-line">
-      <.stop kind={:passed} first index={0} id="known-skills">
+    <%!-- The draw takes longer for a longer line, so every stop gets the same pace. --%>
+    <ol id="profile-line" style={"--draw-time: #{300 + 140 * (length(@gaps.missing) + 2)}ms"}>
+      <.stop kind={:passed} first id="known-skills">
         <h2 class="font-semibold leading-6">What you know</h2>
         <%= if @known_skills == [] do %>
           <p class="mt-1 text-sm text-base-content/70">
@@ -33,7 +34,7 @@
         </p>
       </.stop>
 
-      <.stop kind={:here} index={1} last={@gaps.missing == []}>
+      <.stop kind={:here} last={@gaps.missing == []}>
         <h2 class="font-semibold leading-6">You are here</h2>
         <p class="mt-1 text-sm text-base-content/70">
           <%= if @gaps.missing == [] do %>
@@ -47,7 +48,6 @@
       <.gap_row
         :for={{row, i} <- Enum.with_index(gap_rows(@gap_tree))}
         row={row}
-        index={i + 2}
         last={i == length(@gaps.missing) - 1}
         start={i == 0}
       />

@@ -189,7 +189,7 @@
 - **Choice:** `GapAnalysis.tree/1` puts each gap under the missing skill it builds on, in learning order. The view turns the tree into rows with metro-style branches, names every skill a step unlocks, and marks the first step "Start here". Rows draw in from the top on load, with no motion for people who turn it off.
 - **Why:** rows keep the lines exact at any depth with plain CSS and no client code. The tree is core logic, so it lives in Elixir with tests.
 - **Agent's role:** the agent wrote the tree, the rows and the animation, checked them on desktop and phone, and named all unlocked skills after seeing "Needed first for Express.js" on a step that Next.js needs too.
-- **Commits:**
-- **Looking back:**
+- **Commits:** `0138de5`
+- **Looking back:** the first version clipped each row on its own, which left gaps in the line and cut the tops of names. One mask over the whole line fixed both.
 
 ## Anything else

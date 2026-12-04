@@ -156,7 +156,6 @@ defmodule LearningPathWeb.ProfileHTML do
   covered) and green after it. `first` and `last` end the rail at the marker.
   """
   attr :kind, :atom, required: true, values: [:passed, :here]
-  attr :index, :integer, default: 0, doc: "position on the line, for the draw-in delay"
   attr :first, :boolean, default: false
   attr :last, :boolean, default: false
   attr :rest, :global
@@ -164,7 +163,7 @@ defmodule LearningPathWeb.ProfileHTML do
 
   def stop(assigns) do
     ~H"""
-    <li class="line-row relative grid grid-cols-[2rem_1fr] gap-x-4" style={"--i: #{@index}"} {@rest}>
+    <li class="relative grid grid-cols-[2rem_1fr] gap-x-4" {@rest}>
       <span
         :if={!@first}
         aria-hidden="true"
@@ -245,15 +244,13 @@ defmodule LearningPathWeb.ProfileHTML do
   `start` marks the first skill to learn with a pulse and a label.
   """
   attr :row, :map, required: true
-  attr :index, :integer, required: true
   attr :last, :boolean, default: false
   attr :start, :boolean, default: false
 
   def gap_row(assigns) do
     ~H"""
     <li
-      class="line-row relative flex"
-      style={"--i: #{@index}"}
+      class="relative flex"
       data-gap={if @row.gap.reason == :goal, do: "goal", else: "prerequisite"}
       data-depth={@row.depth}
     >
@@ -261,12 +258,13 @@ defmodule LearningPathWeb.ProfileHTML do
         <span :if={guide == :line} class="absolute inset-y-0 left-4 w-1 -translate-x-1/2 bg-primary" />
       </span>
       <span :if={@row.connector} class="relative w-8 shrink-0" aria-hidden="true">
-        <%!-- The rounded corner that turns from the parent's line into this branch. --%>
-        <span class="absolute top-0 right-0 left-[calc(1rem-2px)] h-[calc(0.75rem+2px)] rounded-bl-[10px] border-b-4 border-l-4 border-primary" />
+        <%!-- Where the line goes on past this branch it stays one straight stroke,
+             and the branch curves off it, like a junction on a metro map. --%>
         <span
           :if={@row.connector == :tee}
-          class="absolute top-3 bottom-0 left-4 w-1 -translate-x-1/2 bg-primary"
+          class="absolute inset-y-0 left-4 w-1 -translate-x-1/2 bg-primary"
         />
+        <span class="absolute top-0 right-0 left-[calc(1rem-2px)] h-[calc(0.75rem+2px)] rounded-bl-[10px] border-b-4 border-l-4 border-primary" />
       </span>
       <span class="relative w-8 shrink-0" aria-hidden="true">
         <span :if={@row.up} class="absolute top-0 left-4 h-3 w-1 -translate-x-1/2 bg-primary" />
@@ -278,7 +276,7 @@ defmodule LearningPathWeb.ProfileHTML do
         <span class="relative z-10 flex h-6 items-center justify-center">
           <span
             :if={@start}
-            class="absolute size-5 rounded-full bg-primary/40 motion-safe:animate-ping"
+            class="absolute size-5 rounded-full bg-primary/40 motion-safe:animate-ping motion-safe:[animation-delay:var(--draw-time)]"
           />
           <span class={[
             "relative block rounded-full border-primary bg-base-100",
