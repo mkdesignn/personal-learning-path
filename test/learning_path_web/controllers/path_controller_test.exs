@@ -148,4 +148,49 @@ defmodule LearningPathWeb.PathControllerTest do
       assert doc |> LazyHTML.query("#open-path") |> LazyHTML.text() =~ "%"
     end
   end
+
+  describe "pace and the end of the path" do
+    test "picking a pace saves it and shows the new finish date", %{conn: conn} do
+      profile = profile([], ["Express.js"])
+      {:ok, _path} = Paths.create_path(profile)
+
+      conn = put(conn, ~p"/profiles/#{profile}/path", hours_per_week: "20")
+      assert redirected_to(conn) == ~p"/profiles/#{profile}/path?pace=1"
+
+      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~
+               "At 20 hours a week, you finish around"
+
+      assert Paths.get_path_for_profile(profile).hours_per_week == 20
+
+      doc = conn |> recycle() |> get(~p"/profiles/#{profile}/path?pace=1") |> doc()
+      assert doc |> LazyHTML.query(~s(#pace-20[aria-pressed="true"])) |> Enum.count() == 1
+      # 80 hours at 20 a week.
+      assert doc |> LazyHTML.query("#finish-date") |> LazyHTML.text() =~ "in about 4 weeks"
+    end
+
+    test "a pace that isn't offered is refused", %{conn: conn} do
+      profile = profile([], ["Express.js"])
+      {:ok, _path} = Paths.create_path(profile)
+
+      conn = put(conn, ~p"/profiles/#{profile}/path", hours_per_week: "1000")
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "Pick 5, 10 or 20"
+      assert Paths.get_path_for_profile(profile).hours_per_week == 10
+    end
+
+    test "a finished path says what was done", %{conn: conn} do
+      profile = profile([], ["TypeScript"])
+      {:ok, path} = Paths.create_path(profile)
+
+      Enum.reduce(path.steps, path, fn step, path ->
+        {:ok, path} = Paths.set_step_done(path, step.id, true)
+        path
+      end)
+
+      doc = conn |> get(~p"/profiles/#{profile}/path") |> doc()
+      text = doc |> LazyHTML.query("#path-complete") |> LazyHTML.text()
+      assert text =~ "You learned 2 skills in 1 day, about 65 hours of work."
+      assert text =~ "That covers your goal: Move to the JavaScript stack."
+      assert doc |> LazyHTML.query("#pace-form") |> Enum.count() == 0
+    end
+  end
 end

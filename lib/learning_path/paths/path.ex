@@ -16,6 +16,7 @@ defmodule LearningPath.Paths.Path do
   schema "paths" do
     field :total_hours, :integer
     field :changes, {:array, :map}, default: []
+    field :hours_per_week, :integer, default: 10
 
     belongs_to :profile, Profile
     has_many :steps, Step, preload_order: [asc: :position]

@@ -30,6 +30,7 @@ defmodule LearningPath.Paths.Estimate do
   @base_hours %{0 => 40, 1 => 25}
   @deeper_hours 15
   @hours_per_week 10
+  @paces [5, 10, 20]
 
   @type builds_on :: nil | {:parent | :sibling, term()}
 
@@ -61,9 +62,18 @@ defmodule LearningPath.Paths.Estimate do
   defp factor({kind, _skill}, level), do: @factors |> Map.fetch!(kind) |> Map.fetch!(level)
   defp factor(nil, _level), do: 1.0
 
-  @doc "The pace the page assumes when it turns hours into weeks."
+  @doc "The pace a new path starts with, in hours a week."
   def hours_per_week, do: @hours_per_week
 
-  @spec weeks(non_neg_integer()) :: non_neg_integer()
-  def weeks(total_hours), do: div(total_hours + @hours_per_week - 1, @hours_per_week)
+  @doc "The paces you can pick, in hours a week."
+  def paces, do: @paces
+
+  @doc "Weeks to learn `hours` at `per_week` hours a week, rounded up."
+  @spec weeks(non_neg_integer(), pos_integer()) :: non_neg_integer()
+  def weeks(hours, per_week \\ @hours_per_week), do: div(hours + per_week - 1, per_week)
+
+  @doc "The day you finish `hours` at `per_week` hours a week, starting `today`."
+  @spec finish_date(non_neg_integer(), pos_integer(), Date.t()) :: Date.t()
+  def finish_date(hours, per_week, %Date{} = today),
+    do: Date.add(today, weeks(hours, per_week) * 7)
 end

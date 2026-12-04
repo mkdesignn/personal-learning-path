@@ -32,17 +32,75 @@
             style={"width: #{@progress.percent}%"}
           />
         </div>
-        <p id="path-summary" class="mt-3 text-base-content/70">
-          <%= if @progress.next_step do %>
-            Up next: {@next_name}. About {@progress.total_hours - @progress.done_hours} hours to go, or about {count(
-              @weeks,
-              "week",
-              "weeks"
-            )} at {@hours_per_week} hours a week.
-          <% else %>
-            Path complete. You learned every skill on it.
-          <% end %>
-        </p>
+        <%= if @progress.next_step do %>
+          <p id="path-summary" class="mt-3 text-base-content/70">
+            Up next: {@next_name}. About {@hours_left} hours to go.
+          </p>
+          <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            <.form
+              for={%{}}
+              action={~p"/profiles/#{@profile}/path"}
+              method="put"
+              id="pace-form"
+              data-keep-scroll
+              class="inline-flex rounded-field border border-base-300 p-0.5"
+              aria-label="Hours a week"
+            >
+              <button
+                :for={hours <- @paces}
+                name="hours_per_week"
+                value={hours}
+                id={"pace-#{hours}"}
+                aria-pressed={to_string(hours == @path.hours_per_week)}
+                class={[
+                  "cursor-pointer rounded-[calc(var(--radius-field)-2px)] px-2.5 py-1 font-medium tabular-nums transition-colors",
+                  if(hours == @path.hours_per_week,
+                    do: "bg-primary text-primary-content",
+                    else: "text-base-content/70 hover:bg-base-200 hover:text-base-content"
+                  )
+                ]}
+              >
+                {hours} h a week
+              </button>
+            </.form>
+            <p id="finish-date" class="text-base-content/70">
+              You finish around <span class="font-semibold text-base-content">{day_text(@finish_on)}</span>, in about {count(
+                @weeks,
+                "week",
+                "weeks"
+              )}.
+            </p>
+          </div>
+        <% else %>
+          <div
+            id="path-complete"
+            class="mt-4 flex items-start gap-4 rounded-box border border-primary/40 bg-primary/5 px-5 py-4"
+          >
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-content">
+              <.icon name="hero-trophy" class="size-5" />
+            </span>
+            <div>
+              <h2 class="text-lg font-bold">Path complete</h2>
+              <p class="mt-1 text-base-content/80">
+                You learned {count(@progress.total_steps, "skill", "skills")} in {count(
+                  @days_taken,
+                  "day",
+                  "days"
+                )}, about {@progress.total_hours} hours of work.
+                <span :if={@profile.goal_description}>
+                  That covers your goal: {String.trim_trailing(@profile.goal_description, ".")}.
+                </span>
+              </p>
+              <.link
+                href={~p"/profiles/#{@profile}"}
+                id="keep-going"
+                class="mt-2 inline-block text-sm font-semibold text-primary hover:underline"
+              >
+                Add more skills to keep going
+              </.link>
+            </div>
+          </div>
+        <% end %>
       </div>
       <div
         :if={@path.changes != []}

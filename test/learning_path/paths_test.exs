@@ -24,6 +24,34 @@ defmodule LearningPath.PathsTest do
     profile
   end
 
+  describe "pace and finishing" do
+    test "the pace is one of the offered ones, and sets the finish date" do
+      {:ok, path} = Paths.create_path(profile([], ["Express.js"]))
+      assert path.hours_per_week == 10
+
+      assert {:ok, path} = Paths.set_pace(path, "5")
+      assert path.hours_per_week == 5
+      assert {:error, _} = Paths.set_pace(path, "7")
+
+      # 80 hours at 5 a week: 16 weeks.
+      assert Estimate.finish_date(80, 5, ~D[2026-12-04]) == ~D[2027-03-26]
+      assert Estimate.weeks(81, 20) == 5
+    end
+
+    test "days taken counts from building the path to the last tick" do
+      {:ok, path} = Paths.create_path(profile([], ["TypeScript"]))
+      assert Paths.days_taken(path) == nil
+
+      path =
+        Enum.reduce(path.steps, path, fn step, path ->
+          {:ok, path} = Paths.set_step_done(path, step.id, true)
+          path
+        end)
+
+      assert Paths.days_taken(path) == 1
+    end
+  end
+
   describe "create_path/1" do
     test "more years as a developer means fewer hours, and editing them updates the path" do
       profile = profile([], ["Express.js"])

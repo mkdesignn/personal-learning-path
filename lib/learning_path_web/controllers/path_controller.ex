@@ -6,6 +6,7 @@ defmodule LearningPathWeb.PathController do
   alias LearningPath.Profiles
   alias LearningPath.Skills
   alias LearningPath.StudyPlans
+  alias LearningPathWeb.PathHTML
 
   def create(conn, %{"profile_id" => profile_id}) do
     profile = Profiles.get_profile!(profile_id)
@@ -31,6 +32,31 @@ defmodule LearningPathWeb.PathController do
     end
   end
 
+  @doc "Sets the pace: how many hours a week you plan to spend."
+  def update(conn, %{"profile_id" => profile_id} = params) do
+    profile = Profiles.get_profile!(profile_id)
+    path = Paths.get_path_for_profile!(profile)
+
+    case Paths.set_pace(path, params["hours_per_week"]) do
+      {:ok, path} ->
+        progress = Paths.progress(path)
+        left = progress.total_hours - progress.done_hours
+        finish = Estimate.finish_date(left, path.hours_per_week, Date.utc_today())
+
+        conn
+        |> put_flash(
+          :info,
+          "At #{path.hours_per_week} hours a week, you finish around #{PathHTML.day_text(finish)}."
+        )
+        |> redirect(to: ~p"/profiles/#{profile}/path?pace=1")
+
+      {:error, _changeset} ->
+        conn
+        |> put_flash(:error, "Pick 5, 10 or 20 hours a week.")
+        |> redirect(to: ~p"/profiles/#{profile}/path?pace=1")
+    end
+  end
+
   def show(conn, %{"profile_id" => profile_id}) do
     profile = Profiles.get_profile!(profile_id)
 
@@ -50,12 +76,20 @@ defmodule LearningPathWeb.PathController do
           progress: progress,
           next_name: progress.next_step && Skills.name(progress.next_step.skill_id),
           nodes: step_nodes(path, Paths.step_states(path)),
-          weeks: Estimate.weeks(path.total_hours - progress.done_hours),
-          hours_per_week: Estimate.hours_per_week(),
+          hours_left: progress.total_hours - progress.done_hours,
+          weeks: Estimate.weeks(progress.total_hours - progress.done_hours, path.hours_per_week),
+          finish_on:
+            Estimate.finish_date(
+              progress.total_hours - progress.done_hours,
+              path.hours_per_week,
+              Date.utc_today()
+            ),
+          paces: Estimate.paces(),
+          days_taken: Paths.days_taken(path),
           # Coming back from ticking a step or asking for a plan: don't draw the
           # line in again, and
           # mark the step that changed so its marker can pop.
-          animate?: is_nil(conn.params["step"]) and is_nil(conn.params["plan"]),
+          animate?: Enum.all?(["step", "plan", "pace"], &is_nil(conn.params[&1])),
           changed_position: conn.params["step"],
           # Coming back from asking for a study plan: show it open.
           open_plan: conn.params["plan"],

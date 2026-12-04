@@ -180,4 +180,12 @@
 - **Agent's role:** the agent showed that years did nothing outside Gemini, proposed the table, and wrote it with tests through the whole path.
 - **Looking back:**
 
+### D22. Your own pace with a finish date, and an end to the path
+- **When:** day 1. **Area:** domain logic, interface. **Commits:**
+- **Context:** the path page turned hours into weeks at a fixed 10 hours a week, and a finished path only said "Path complete". "What comes next" was a step, never a date. **Options considered:** keep 10 hours; a free number of hours; a few set paces saved on the path.
+- **Choice:** 5, 10 or 20 hours a week, picked with three buttons and saved on the path (`hours_per_week`, default 10). The page shows the finish date and weeks left. A finished path shows the skills learned, the days from building the path to the last tick, the hours, and the goal it covers, with a link to add more skills.
+- **Why:** three paces cover a side project, a steady habit and full focus, and are easy to show in a video. A set list is easy to check and test. The pace belongs to the path, as a new path may come at a different time in your life.
+- **Agent's role:** I asked what else the page needs. The agent proposed this with an LLM readiness check and a finish moment, advised against course links Gemini might invent, and wrote it with 5 tests.
+- **Looking back:**
+
 ## Anything else

@@ -88,6 +88,13 @@ defmodule LearningPathWeb.PathHTML do
 
   defp percent(share), do: "#{round(share * 100)}%"
 
+  @doc "A day as shown on the page, like \"12 Mar\", with the year when it is not this one."
+  def day_text(%Date{} = date) do
+    if date.year == Date.utc_today().year,
+      do: Calendar.strftime(date, "%-d %b"),
+      else: Calendar.strftime(date, "%-d %b %Y")
+  end
+
   @doc "How a step's progress state is drawn on the line."
   def line_status(:done), do: :done
   def line_status(:next), do: :next

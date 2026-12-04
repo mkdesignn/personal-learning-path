@@ -216,6 +216,28 @@ defmodule LearningPath.Paths do
     }
   end
 
+  @doc "Sets how many hours a week you plan to spend, one of `Estimate.paces/0`."
+  @spec set_pace(Path.t(), term()) :: {:ok, Path.t()} | {:error, Ecto.Changeset.t()}
+  def set_pace(%Path{} = path, hours_per_week) do
+    path
+    |> Ecto.Changeset.cast(%{hours_per_week: hours_per_week}, [:hours_per_week])
+    |> Ecto.Changeset.validate_required([:hours_per_week])
+    |> Ecto.Changeset.validate_inclusion(:hours_per_week, Estimate.paces())
+    |> Repo.update()
+  end
+
+  @doc """
+  Days from building the path to ticking its last step, counting the first
+  day, so a path done the day it was built took 1 day. Nil while steps are left.
+  """
+  @spec days_taken(Path.t()) :: pos_integer() | nil
+  def days_taken(%Path{steps: steps} = path) do
+    if steps != [] and Enum.all?(steps, &done?/1) do
+      last = steps |> Enum.map(& &1.completed_at) |> Enum.max(DateTime)
+      Date.diff(DateTime.to_date(last), DateTime.to_date(path.inserted_at)) + 1
+    end
+  end
+
   @doc """
   Each step's state, by id: `:done`, `:next` (the first step not done), `:open`
   (the step it builds on is done, so it can be started), or `:locked`.
