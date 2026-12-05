@@ -4,6 +4,8 @@ You enter your current skills and a goal. The service shows which skills you're 
 
 **Stack:** Elixir (Phoenix, Ecto, SQLite).
 
+**Demo video (3 min):** https://www.youtube.com/watch?v=wojKUHv41iY
+
 ## What it does
 
 The five core parts:
