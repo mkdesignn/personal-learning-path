@@ -3,6 +3,11 @@ defmodule LearningPath.StudyPlans.Fallback do
   A study plan built from the skill graph alone, for when Gemini can't give one.
   It is plainer than Gemini's, but always works and uses the same facts: what
   the skill builds on, what the developer knows, and what comes after it.
+
+  The skip list comes from two things the app knows without AI: the skill the
+  step builds on, and other programming languages the developer knows when
+  this skill is a language too. The graph has no topics, so the lines are
+  general, not a list of exact chapters.
   """
 
   alias LearningPath.Skills
@@ -12,6 +17,7 @@ defmodule LearningPath.StudyPlans.Fallback do
   def plan(facts) do
     %{
       "summary" => summary(facts),
+      "skip" => skip(facts),
       "focus" => focus(facts),
       "project" => project(facts),
       "done_when" => done_when(facts)
@@ -36,11 +42,35 @@ defmodule LearningPath.StudyPlans.Fallback do
       "What #{facts.skill} is for, and the problems it solves",
       "Set up #{facts.skill} and get a first small example running",
       case facts.builds_on do
-        {"sibling", other} -> "What works the same as in #{other}, and what is different"
+        {"sibling", other} -> "What #{facts.skill} does differently from #{other}"
         _ -> facts.parent && "How #{facts.skill} uses what you learned in #{facts.parent}"
       end,
       "The core ideas you will use every day, one at a time",
       facts.needed_for != [] && "What #{Skills.join_names(facts.needed_for)} will need from it"
+    ]
+    |> Enum.filter(&is_binary/1)
+  end
+
+  defp skip(facts) do
+    [
+      case facts.builds_on do
+        {"sibling", other} ->
+          "The ideas #{facts.skill} shares with #{other}: skim them, you know them from #{other}"
+
+        {"parent", other} ->
+          "Any intro to #{other}: #{facts.skill} builds on it, and you know it already"
+
+        _ ->
+          nil
+      end,
+      case Map.get(facts, :other_languages, []) do
+        [] ->
+          nil
+
+        languages ->
+          "Variables, loops, functions and other basics: you know them from #{Skills.join_names(Enum.take(languages, 3))}. " <>
+            "Skim them and learn how #{facts.skill} writes them"
+      end
     ]
     |> Enum.filter(&is_binary/1)
   end

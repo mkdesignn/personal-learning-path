@@ -10,6 +10,7 @@ defmodule LearningPathWeb.StudyPlanControllerTest do
 
   @plan %{
     "summary" => "Node.js runs the JavaScript you know on a server.",
+    "skip" => ["Request and response basics: you know them from PHP"],
     "focus" => ["The event loop", "Modules and npm", "Files and streams"],
     "project" => "A small tool that renames files.",
     "done_when" => "You can build a small HTTP server on your own."
@@ -62,7 +63,10 @@ defmodule LearningPathWeb.StudyPlanControllerTest do
     assert plan |> LazyHTML.query("[data-plan-summary]") |> LazyHTML.text() =~
              "runs the JavaScript"
 
-    assert plan |> LazyHTML.query("li") |> Enum.count() == 3
+    assert plan |> LazyHTML.query("[data-plan-focus] li") |> Enum.count() == 3
+
+    assert plan |> LazyHTML.query("[data-plan-skip] li") |> LazyHTML.text() =~
+             "you know them from PHP"
 
     # Only Gemini's plan is shown, no second plan from the skill graph.
     assert plan |> LazyHTML.query("[data-plan-summary]") |> Enum.count() == 1

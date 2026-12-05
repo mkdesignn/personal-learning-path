@@ -11,6 +11,7 @@ defmodule LearningPath.StudyPlansTest do
 
   @good %{
     "summary" => "Learn Node.js on top of the JavaScript you know.",
+    "skip" => ["Request and response basics: you know them from PHP"],
     "focus" => ["The event loop", "Modules and npm", "Reading and writing files"],
     "project" => "A small command line tool that renames files.",
     "done_when" => "You can build a small HTTP server without help."
@@ -205,6 +206,101 @@ defmodule LearningPath.StudyPlansTest do
     gemini_answers(@good)
     assert {:ok, step, :gemini} = StudyPlans.create_plan(p, path, node.id)
     assert step.study_plan == @good
+  end
+
+  describe "what you can skip" do
+    defp step_for(profile, name) do
+      {:ok, path} = Paths.create_path(profile)
+      {path, Enum.find(path.steps, &(&1.skill_id == id(name)))}
+    end
+
+    defp profile_with(known, goals) do
+      {:ok, profile} =
+        Profiles.create_profile(
+          profile_attrs(%{
+            "known_skill_ids" => Enum.map(known, &id/1),
+            "goal_skill_ids" => Enum.map(goals, &id/1)
+          })
+        )
+
+      profile
+    end
+
+    defp prompt_sent(profile, path, step) do
+      test_pid = self()
+
+      Req.Test.stub(LearningPath.LLM.Gemini, fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        send(test_pid, {:body, body})
+
+        Req.Test.json(conn, %{
+          "candidates" => [%{"content" => %{"parts" => [%{"text" => Jason.encode!(@good)}]}}]
+        })
+      end)
+
+      {:ok, _, :gemini} = StudyPlans.create_plan(profile, path, step.id)
+      assert_receive {:body, body}
+      get_in(Jason.decode!(body), ["contents", Access.at(0), "parts", Access.at(0), "text"])
+    end
+
+    test "asks Gemini what carries over from another language" do
+      profile = profile_with(["PHP", "Python"], ["JavaScript"])
+      {path, js} = step_for(profile, "JavaScript")
+
+      assert prompt_sent(profile, path, js) =~
+               "skip or skim because they know it from PHP and Python"
+    end
+
+    test "asks Gemini to list only what truly carries over when nothing is linked",
+         %{profile: profile, path: path, node: node} do
+      assert prompt_sent(profile, path, node) =~ "list only what truly carries over"
+    end
+
+    test "a plan saved before skip existed still shows, with nothing to skip" do
+      assert {:ok, plan} = StudyPlans.validate(Map.delete(@good, "skip"))
+      assert plan["skip"] == []
+    end
+
+    test "too many or broken skip items fall back", %{profile: profile, path: path, node: node} do
+      gemini_answers(%{@good | "skip" => List.duplicate("Loops", 5)})
+      assert {:ok, _, {:fallback, :invalid_plan}} = StudyPlans.create_plan(profile, path, node.id)
+
+      gemini_answers(%{@good | "skip" => "Loops"})
+      assert {:ok, _, {:fallback, :invalid_plan}} = StudyPlans.create_plan(profile, path, node.id)
+    end
+
+    defp fallback_skip(known, goals, name) do
+      profile = profile_with(known, goals)
+      {path, step} = step_for(profile, name)
+      {:ok, step, _} = StudyPlans.create_plan(profile, path, step.id, api_key: nil)
+      assert {:ok, _} = StudyPlans.validate(step.study_plan)
+      step.study_plan["skip"]
+    end
+
+    test "without AI, from another language" do
+      assert [line] = fallback_skip(["PHP"], ["JavaScript"], "JavaScript")
+      assert line =~ "Variables, loops, functions and other basics: you know them from PHP"
+    end
+
+    test "without AI, from a similar skill" do
+      assert [line] = fallback_skip(["MySQL"], ["PostgreSQL"], "PostgreSQL")
+      assert line =~ "you know them from MySQL"
+    end
+
+    test "without AI, from the skill it builds on and another language" do
+      assert [parent, language] =
+               fallback_skip(["JavaScript", "Python"], ["TypeScript"], "TypeScript")
+
+      assert parent =~ "Any intro to JavaScript"
+      # JavaScript is named once, as what TypeScript builds on.
+      assert language =~ "you know them from Python."
+    end
+
+    test "without AI, nothing to skip when nothing carries over",
+         %{profile: profile, path: path, node: node} do
+      {:ok, step, _} = StudyPlans.create_plan(profile, path, node.id, api_key: nil)
+      assert step.study_plan["skip"] == []
+    end
   end
 
   test "an unknown step is not found", %{profile: profile, path: path} do

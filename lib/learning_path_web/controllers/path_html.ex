@@ -233,9 +233,24 @@ defmodule LearningPathWeb.PathHTML do
   defp plan_body(assigns) do
     ~H"""
     <p data-plan-summary>{@plan["summary"]}</p>
+    <div
+      :if={@plan["skip"] not in [nil, []]}
+      data-plan-skip
+      class="rounded-lg border border-success/30 bg-success/5 px-3 py-2.5"
+    >
+      <h3 class="flex items-center gap-1.5 font-semibold">
+        <.icon name="hero-forward-micro" class="size-4 text-success" /> You can skip
+      </h3>
+      <ul class="mt-1 space-y-1 text-base-content/80">
+        <li :for={item <- @plan["skip"]} class="flex gap-2">
+          <.icon name="hero-check-micro" class="mt-0.5 size-4 shrink-0 text-success" />
+          <span>{item}</span>
+        </li>
+      </ul>
+    </div>
     <div>
       <h3 class="font-semibold">Focus on</h3>
-      <ol class="mt-1 list-decimal space-y-1 pl-5 marker:text-base-content/50">
+      <ol data-plan-focus class="mt-1 list-decimal space-y-1 pl-5 marker:text-base-content/50">
         <li :for={item <- @plan["focus"]}>{item}</li>
       </ol>
     </div>

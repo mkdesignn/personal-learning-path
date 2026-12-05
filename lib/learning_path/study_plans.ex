@@ -6,7 +6,12 @@ defmodule LearningPath.StudyPlans do
 
   A plan is a map with string keys, saved on the step:
 
-      %{"summary" => "...", "focus" => ["...", ...], "project" => "...", "done_when" => "..."}
+      %{"summary" => "...", "skip" => ["...", ...], "focus" => ["...", ...],
+        "project" => "...", "done_when" => "..."}
+
+  `skip` says what the developer can skip or skim because they know it already,
+  from a similar skill or from another language. It is empty when nothing they
+  know carries over, and missing from plans saved before it existed.
 
   Gemini can fail in many ways: no key, too slow, an error status, or an answer
   that is not the shape asked for. In every case the developer still gets a plan,
@@ -23,7 +28,8 @@ defmodule LearningPath.StudyPlans do
   alias LearningPath.StudyPlans.Fallback
 
   @max_text 400
-  @max_focus_item 160
+  @max_item 160
+  @max_skip 4
 
   @system """
   You are a study coach for software developers. You write short, concrete
@@ -39,6 +45,12 @@ defmodule LearningPath.StudyPlans do
         type: "STRING",
         description: "One or two sentences: what to learn and why, for this developer."
       },
+      skip: %{
+        type: "ARRAY",
+        items: %{type: "STRING"},
+        description:
+          "Up to four things in this skill the developer can skip or skim because they already know them. Each is a short phrase that names the known skill it comes from, without the word skip. Empty if nothing carries over."
+      },
       focus: %{
         type: "ARRAY",
         items: %{type: "STRING"},
@@ -50,7 +62,7 @@ defmodule LearningPath.StudyPlans do
         description: "How the developer can tell they are ready for the next step."
       }
     },
-    required: ["summary", "focus", "project", "done_when"]
+    required: ["summary", "skip", "focus", "project", "done_when"]
   }
 
   @typedoc "Why a plan came from the fallback instead of Gemini."
@@ -89,12 +101,15 @@ defmodule LearningPath.StudyPlans do
   @doc """
   What the prompt and the fallback know about a step: the skill, what it
   builds on, the skills the developer knows (with their level), their
-  experience and goal, and the steps waiting on it. Never their name.
+  experience and goal, the other languages they know when the skill is a
+  language, and the steps waiting on it. Never their name.
   """
   @spec facts(Profile.t(), [Step.t()], Step.t()) :: {:ok, map()} | :error
   def facts(%Profile{} = profile, steps, %Step{} = step) do
     with {:ok, skill} <- Skills.fetch_skill(step.skill_id) do
       parent = skill.parent_id && Skills.name(skill.parent_id)
+      builds_on = step.builds_on_skill_id && Skills.name(step.builds_on_skill_id)
+      known = Skills.fetch_skills(profile.known_skill_ids)
 
       {:ok,
        %{
@@ -102,9 +117,9 @@ defmodule LearningPath.StudyPlans do
          parent: parent,
          goal?: step.goal,
          hours: step.hours,
-         builds_on:
-           step.builds_on_skill_id && {step.builds_on_kind, Skills.name(step.builds_on_skill_id)},
-         known: known_with_levels(profile),
+         builds_on: builds_on && {step.builds_on_kind, builds_on},
+         known: known_with_levels(profile, known),
+         other_languages: other_languages(skill.name, builds_on, known),
          experience_years: profile.experience_years,
          goal: profile.goal_kind && {profile.goal_kind, profile.goal_description},
          needed_for:
@@ -140,6 +155,7 @@ defmodule LearningPath.StudyPlans do
         {"parent", other} -> "They know #{other}, which #{facts.skill} builds on."
         _ -> nil
       end,
+      skip_line(facts),
       facts.needed_for != [] &&
         "After this they learn #{Enum.join(facts.needed_for, ", ")}, so cover what those need.",
       if(facts.goal?, do: "#{facts.skill} is one of their goals.", else: nil),
@@ -150,23 +166,33 @@ defmodule LearningPath.StudyPlans do
   end
 
   @doc """
-  Checks an answer is a plan we can show: the four fields, all plain text of a
-  sensible length, with two to six focus points. Anything else is rejected.
+  Checks an answer is a plan we can show: the four main fields, all plain text
+  of a sensible length, with two to six focus points, and up to four things to
+  skip. A missing skip list counts as empty. Anything else is rejected.
   """
   @spec validate(term()) :: {:ok, map()} | :error
-  def validate(%{
-        "summary" => summary,
-        "focus" => focus,
-        "project" => project,
-        "done_when" => done_when
-      })
+  def validate(
+        %{
+          "summary" => summary,
+          "focus" => focus,
+          "project" => project,
+          "done_when" => done_when
+        } = answer
+      )
       when is_list(focus) do
     with {:ok, summary} <- text(summary, @max_text),
          {:ok, project} <- text(project, @max_text),
          {:ok, done_when} <- text(done_when, @max_text),
-         {:ok, focus} <- focus(focus) do
+         {:ok, focus} <- items(focus, 2..6),
+         {:ok, skip} <- items(Map.get(answer, "skip", []), 0..@max_skip) do
       {:ok,
-       %{"summary" => summary, "focus" => focus, "project" => project, "done_when" => done_when}}
+       %{
+         "summary" => summary,
+         "skip" => skip,
+         "focus" => focus,
+         "project" => project,
+         "done_when" => done_when
+       }}
     end
   end
 
@@ -181,12 +207,39 @@ defmodule LearningPath.StudyPlans do
     end
   end
 
-  defp focus(items) do
-    items = Enum.map(items, &text(&1, @max_focus_item))
+  defp items(items, range) when is_list(items) do
+    items = Enum.map(items, &text(&1, @max_item))
 
-    if length(items) in 2..6 and Enum.all?(items, &match?({:ok, _}, &1)),
+    if length(items) in range and Enum.all?(items, &match?({:ok, _}, &1)),
       do: {:ok, Enum.map(items, &elem(&1, 1))},
       else: :error
+  end
+
+  defp items(_items, _range), do: :error
+
+  # The skill it builds on and the other languages they know are where
+  # Gemini should look first. Without either it may still find something, but
+  # only if it truly carries over.
+  defp skip_line(facts) do
+    case Enum.reject([builds_on_name(facts) | facts.other_languages], &is_nil/1) do
+      [] ->
+        "In skip, list only what truly carries over from a skill they know, or leave it empty."
+
+      from ->
+        "In skip, name what they can skip or skim because they know it from #{Skills.join_names(from)}. " <>
+          "Keep the focus on what is new to them."
+    end
+  end
+
+  defp builds_on_name(%{builds_on: {_kind, name}}), do: name
+  defp builds_on_name(_facts), do: nil
+
+  # Other languages the developer knows, when this skill is a language too.
+  # The skill it builds on is left out: the prompt names it already.
+  defp other_languages(skill, builds_on, known) do
+    if Skills.language?(skill),
+      do: for(%{name: name} <- known, name != builds_on, Skills.language?(name), do: name),
+      else: []
   end
 
   defp text(value, max) when is_binary(value) do
@@ -197,8 +250,8 @@ defmodule LearningPath.StudyPlans do
   defp text(_value, _max), do: :error
 
   # "PHP (advanced, 6 years)", "MySQL (beginner)".
-  defp known_with_levels(profile) do
-    for skill <- Skills.fetch_skills(profile.known_skill_ids) do
+  defp known_with_levels(profile, known) do
+    for skill <- known do
       case Profile.skill_level(profile, skill.id) do
         %{level: level, years: nil} -> "#{skill.name} (#{level})"
         %{level: level, years: years} -> "#{skill.name} (#{level}, #{years} years)"

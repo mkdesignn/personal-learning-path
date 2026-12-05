@@ -10,6 +10,11 @@ defmodule LearningPath.Skills do
 
   @term_key {__MODULE__, :graph}
 
+  # The graph has no kinds, so the programming languages in it are named here.
+  # Most sit at the top of the graph, so the graph alone never links them, but
+  # what you know from one carries over to the next.
+  @languages ~w(C# C++ Dart Golang Java JavaScript Kotlin PHP Python TypeScript)
+
   @doc "Loads the graph from `priv/data/skills.json`. Raises if the file is broken, so a bad file stops the boot."
   @spec load!(Path.t()) :: :ok
   def load!(path \\ default_path()) do
@@ -52,6 +57,10 @@ defmodule LearningPath.Skills do
   def join_names([]), do: ""
   def join_names([one]), do: one
   def join_names(names), do: "#{Enum.join(Enum.drop(names, -1), ", ")} and #{List.last(names)}"
+
+  @doc "Whether a skill name is a programming language, like PHP or Python."
+  @spec language?(String.t()) :: boolean()
+  def language?(name), do: name in @languages
 
   @spec find_skill_by_name(String.t()) :: {:ok, Skill.t()} | :error
   def find_skill_by_name(name), do: Graph.find_by_name(graph(), name)

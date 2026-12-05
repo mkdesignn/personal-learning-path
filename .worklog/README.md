@@ -185,5 +185,12 @@
 - **Why:** one plan per step is simpler to read, and the fallback is still visible exactly when it matters. The page no longer builds a graph plan for every Gemini plan on each view, and a CSS rule and a function go away.
 - **Agent's role:** the agent removed the switch, its CSS and the unused `graph_plan`, updated the hint and tests, and checked both cases in a browser.
 - **Looking back:**
+### D26. Each study plan says what you can skip, from a similar skill or another language
+- **When:** day 2. **Area:** agent feature. **Commits:** 
+- **Context:** I noticed the app never said what to skip because you know it from another language. Known skills only cut the hours, and Gemini was asked to "point out what carries over" with no place in the plan to put it. Most languages are top-level in the graph (PHP, JavaScript, Python), so the graph never links them. **Options considered:** a separate "what to skip" page; cut hours for any known language; a "You can skip" list in each study plan.
+- **Choice:** plans get a `skip` list of up to four items, shown above "Focus on". Gemini is told the skill the step builds on and the other languages you know, and must name where each item comes from. Without AI, the fallback writes it from the same facts: a similar skill ("the ideas PostgreSQL shares with MySQL"), a parent ("any intro to JavaScript"), or another language ("variables, loops, functions..."). Ten languages are named in `Skills`, since the graph has no kinds. Old plans without the list still show.
+- **Why:** the plan is where you decide what to study, so the skip list belongs there, and it works with or without Gemini. Hours stay as they are: what a language saves is a guess, and the estimate rules are tested and explained on the page.
+- **Agent's role:** the agent found that languages are not linked in the graph, wrote the prompt, check, fallback, page and 8 tests, and checked real Gemini and fallback plans in a browser.
+- **Looking back:**
 
 ## Anything else
