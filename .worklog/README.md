@@ -179,7 +179,7 @@
 - **Agent's role:** the agent measured each layer, found the hidden rows, timed the Gemini option before rejecting it, and checked the new rows in a browser, including what the form sends.
 - **Looking back:**
 ### D25. One study plan per step: the AI plan when it answers, the graph plan when it doesn't
-- **When:** day 2. **Area:** agent feature, interface. **Commits:** 
+- **When:** day 2. **Area:** agent feature, interface. **Commits:** `c5b6d76`
 - **Context:** each Gemini plan had a "With Gemini / Without AI" switch that showed the graph plan for the same step (see D16). I asked to drop it: when Gemini answers, use its plan, and when it does not, use the plan without AI. **Options considered:** keep the switch; hide it behind a link; remove it.
 - **Choice:** remove the switch. A step shows Gemini's plan when Gemini answered, and the plan from the skill graph when it didn't, with the note and the "Ask Gemini again" button as before. The page hint now says you still get a plan when Gemini can't answer.
 - **Why:** one plan per step is simpler to read, and the fallback is still visible exactly when it matters. The page no longer builds a graph plan for every Gemini plan on each view, and a CSS rule and a function go away.
