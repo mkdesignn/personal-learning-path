@@ -185,6 +185,10 @@
         data-changed={to_string(row.step.position) == @changed_position}
       >
         <:actions>
+          <p :if={row.status == :locked} class="mb-2 text-xs text-base-content/60">
+            <.icon name="hero-lock-closed-micro" class="size-3.5 align-[-2px]" />
+            Opens when the step above it is done
+          </p>
           <div class="flex flex-wrap items-center gap-2">
             <%= case row.status do %>
               <% :done when not row.undoable? -> %>
@@ -202,10 +206,6 @@
                   </button>
                 </.form>
               <% :locked -> %>
-                <p class="text-xs text-base-content/60">
-                  <.icon name="hero-lock-closed-micro" class="size-3.5 align-[-2px]" />
-                  Opens when the step above it is done
-                </p>
               <% _ -> %>
                 <.form
                   for={%{}}
@@ -229,9 +229,23 @@
               step={row.step}
               label="Get a study plan"
             />
+            <.panel_tab
+              :if={row.step.study_plan}
+              kind={:plan}
+              profile={@profile}
+              step={row.step}
+              open={to_string(row.step.position) == @open_plan}
+            />
+            <.panel_tab
+              :if={debate?(row)}
+              kind={:debate}
+              profile={@profile}
+              step={row.step}
+              open={to_string(row.step.position) == @open_debate}
+            />
           </div>
           <.debate
-            :if={row.status == :locked or (row.step.debate && row.status != :done)}
+            :if={debate?(row)}
             profile={@profile}
             step={row.step}
             locked={row.status == :locked}

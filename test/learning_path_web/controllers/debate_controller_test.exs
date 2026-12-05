@@ -116,6 +116,72 @@ defmodule LearningPathWeb.DebateControllerTest do
     assert debate |> LazyHTML.query("#open-early-#{e.position}") |> Enum.count() == 1
   end
 
+  describe "the buttons beside each other" do
+    defp page(conn, profile, query) do
+      conn
+      |> recycle()
+      |> get("/profiles/#{profile.id}/path" <> query)
+      |> html_response(200)
+      |> LazyHTML.from_document()
+    end
+
+    defp shown?(doc, id), do: doc |> LazyHTML.query("##{id}:not([hidden])") |> Enum.count() == 1
+
+    test "the debate is closed until you open it, and its button links to it", %{
+      conn: conn,
+      profile: p,
+      express: e
+    } do
+      doc = page(conn, p, "")
+      refute shown?(doc, "debate-#{e.position}")
+      tab = LazyHTML.query(doc, "#debate-tab-#{e.position}")
+      assert LazyHTML.attribute(tab, "aria-expanded") == ["false"]
+      assert LazyHTML.attribute(tab, "aria-controls") == ["debate-#{e.position}"]
+      assert LazyHTML.attribute(tab, "href") == ["/profiles/#{p.id}/path?debate=#{e.position}"]
+      assert LazyHTML.text(tab) =~ "Want to do this first?"
+
+      doc = page(conn, p, "?debate=#{e.position}")
+      assert shown?(doc, "debate-#{e.position}")
+
+      assert doc
+             |> LazyHTML.query("#debate-tab-#{e.position}")
+             |> LazyHTML.attribute("aria-expanded") == ["true"]
+    end
+
+    test "the debate's button says what the AI thinks, beside the study plan's", %{
+      conn: conn,
+      profile: p,
+      express: e
+    } do
+      gemini_answers(@disagree)
+      argue(conn, p, e, "I want to build an API now")
+
+      {:ok, _} =
+        e
+        |> Ecto.Changeset.change(
+          study_plan: %{
+            "summary" => "Learn routes.",
+            "focus" => ["Routing"],
+            "skip" => [],
+            "project" => "A small API.",
+            "done_when" => "It serves JSON."
+          },
+          study_plan_source: "ai"
+        )
+        |> LearningPath.Repo.update()
+
+      doc = page(conn, p, "?plan=#{e.position}")
+
+      assert doc |> LazyHTML.query("#debate-tab-#{e.position}") |> LazyHTML.text() =~
+               "The AI says wait"
+
+      assert doc |> LazyHTML.query("#plan-tab-#{e.position}") |> LazyHTML.text() =~ "Study plan"
+      # One panel at a time: the plan is open, so the debate is not.
+      assert shown?(doc, "plan-#{e.position}")
+      refute shown?(doc, "debate-#{e.position}")
+    end
+  end
+
   test "an empty reason is sent back", %{conn: conn, profile: p, express: e} do
     conn = argue(conn, p, e, "  ")
     assert redirected_to(conn) == ~p"/profiles/#{p}/path?debate=#{e.position}"

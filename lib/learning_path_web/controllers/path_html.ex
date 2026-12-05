@@ -174,7 +174,60 @@ defmodule LearningPathWeb.PathHTML do
   end
 
   @doc """
-  A step's saved study plan, folded away unless `open`. It shows the language
+  The buttons that open a step's study plan and its debate, side by side.
+  Each is a link that opens its panel below (see `study_plan/1` and
+  `debate/1`), so it works without JavaScript; with it,
+  `assets/js/step_panels.js` opens the panel in place and closes the other.
+  """
+  attr :profile, :map, required: true
+  attr :step, :map, required: true
+  attr :kind, :atom, values: [:plan, :debate], required: true
+  attr :open, :boolean, default: false
+
+  def panel_tab(assigns) do
+    assigns =
+      assign(assigns,
+        param: assigns.kind,
+        panel: "#{assigns.kind}-#{assigns.step.position}",
+        verdict: assigns.step.debate && verdict(assigns.step.debate)
+      )
+
+    ~H"""
+    <a
+      href={~p"/profiles/#{@profile}/path?#{[{@param, @step.position}]}"}
+      id={"#{@kind}-tab-#{@step.position}"}
+      role="button"
+      aria-controls={@panel}
+      aria-expanded={to_string(@open)}
+      data-panel-tab
+      class={[
+        "group btn btn-sm btn-ghost gap-1.5 border border-base-300 font-medium",
+        "aria-expanded:border-primary/40 aria-expanded:bg-primary/10"
+      ]}
+    >
+      <%= case {@kind, @verdict} do %>
+        <% {:plan, _} -> %>
+          <.icon name="hero-book-open-micro" class="size-4 text-primary" /> Study plan
+        <% {:debate, nil} -> %>
+          <.icon name="hero-chat-bubble-left-right-micro" class="size-4 text-primary" />
+          Want to do this first?
+        <% {:debate, "agree"} -> %>
+          <.icon name="hero-hand-thumb-up-micro" class="size-4 text-success" /> The AI agrees
+        <% {:debate, "disagree"} -> %>
+          <.icon name="hero-hand-raised-micro" class="size-4 text-warning" /> The AI says wait
+        <% {:debate, "graph"} -> %>
+          <.icon name="hero-share-micro" class="size-4 text-base-content/60" /> The graph says wait
+      <% end %>
+      <.icon
+        name="hero-chevron-down-micro"
+        class="size-4 text-base-content/50 transition-transform group-aria-expanded:rotate-180"
+      />
+    </a>
+    """
+  end
+
+  @doc """
+  A step's saved study plan, hidden unless `open`. It shows the language
   model's plan when the model answered, and the plan from the skill graph when
   it didn't, with a button to ask the model again.
   """
@@ -190,40 +243,32 @@ defmodule LearningPathWeb.PathHTML do
       )
 
     ~H"""
-    <details
+    <section
       id={"plan-#{@step.position}"}
-      class="group mt-3 scroll-mt-24 rounded-box border border-base-300 bg-base-100 open:shadow-sm"
+      class="mt-3 scroll-mt-24 space-y-4 rounded-box border border-base-300 bg-base-100 px-4 pt-3 pb-4 text-sm shadow-sm"
       data-source={@step.study_plan_source}
-      open={@open}
+      data-panel
+      hidden={!@open}
     >
-      <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-        <.icon name="hero-book-open-micro" class="size-4 text-primary" /> Study plan
-        <span class="font-normal text-base-content/60">
-          {if @ai?, do: "written by AI", else: "from the skill graph"}
-        </span>
-        <.icon
-          name="hero-chevron-down-micro"
-          class="ml-auto size-4 text-base-content/50 transition-transform group-open:rotate-180"
+      <p class="text-xs font-semibold text-base-content/60">
+        {if @ai?, do: "Study plan written by AI", else: "Study plan from the skill graph"}
+      </p>
+      <.plan_body plan={@plan} />
+      <div
+        :if={!@ai?}
+        class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-base-200 px-3 py-2"
+      >
+        <p class="text-base-content/70">
+          The AI could not write this one, so it was built from the skill graph.
+        </p>
+        <.plan_button
+          profile={@profile}
+          step={@step}
+          label="Ask the AI again"
+          class="btn btn-ghost btn-xs text-primary"
         />
-      </summary>
-      <div class="space-y-4 border-t border-base-300 px-4 pt-3 pb-4 text-sm">
-        <.plan_body plan={@plan} />
-        <div
-          :if={!@ai?}
-          class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-base-200 px-3 py-2"
-        >
-          <p class="text-base-content/70">
-            The AI could not write this one, so it was built from the skill graph.
-          </p>
-          <.plan_button
-            profile={@profile}
-            step={@step}
-            label="Ask the AI again"
-            class="btn btn-ghost btn-xs text-primary"
-          />
-        </div>
       </div>
-    </details>
+    </section>
     """
   end
 
@@ -301,6 +346,9 @@ defmodule LearningPathWeb.PathHTML do
     if Date.diff(next, today) == 1, do: "tomorrow", else: "on #{day_text(next)}"
   end
 
+  @doc "Whether a step on the line has a debate: it is locked, or was argued about and is not done."
+  def debate?(row), do: row.status == :locked or (row.step.debate != nil and row.status != :done)
+
   @doc "The name of the step a step waits for, or nil at the top of the line."
   def waits_for(path, step) do
     case Paths.builds_on_step(path.steps, step) do
@@ -310,9 +358,10 @@ defmodule LearningPathWeb.PathHTML do
   end
 
   @doc """
-  Arguing about the order, on a locked step or one opened early: a form to
-  say why you want to start it first, and the agent's last answer, with a
-  button to open the step once it has answered.
+  Arguing about the order, on a locked step or one opened early, hidden unless
+  `open`: the agent's last answer with a button to open the step, and a form
+  to say why you want to start it first (folded behind "Argue again" once
+  there is an answer).
   """
   attr :profile, :map, required: true
   attr :step, :map, required: true
@@ -328,12 +377,15 @@ defmodule LearningPathWeb.PathHTML do
       )
 
     ~H"""
-    <div id={"debate-#{@step.position}"} class="mt-3 scroll-mt-24" data-debate>
+    <section
+      id={"debate-#{@step.position}"}
+      class="mt-3 scroll-mt-24 rounded-box border border-base-300 bg-base-100 text-sm shadow-sm"
+      data-debate
+      data-panel
+      hidden={!@open}
+    >
       <%= if @debate do %>
-        <div
-          class="rounded-box border border-base-300 bg-base-100 text-sm"
-          data-verdict={verdict(@debate)}
-        >
+        <div data-verdict={verdict(@debate)}>
           <div class="border-b border-base-300 px-4 py-2.5">
             <p class="text-xs font-semibold text-base-content/60">You</p>
             <p class="mt-0.5 italic text-base-content/80" data-debate-reason>"{@debate["reason"]}"</p>
@@ -364,70 +416,79 @@ defmodule LearningPathWeb.PathHTML do
               You opened {@skill} early, before {@waits_for}.
             </p>
           </div>
-          <div
-            :if={@locked}
-            class="flex flex-wrap items-center gap-2 border-t border-base-300 px-4 py-2.5"
+        </div>
+        <div
+          :if={@locked}
+          class="flex flex-wrap items-start gap-2 border-t border-base-300 px-4 py-2.5"
+        >
+          <.form
+            for={%{}}
+            action={~p"/profiles/#{@profile}/path/steps/#{@step.id}"}
+            method="put"
+            data-keep-scroll
+            id={"open-early-#{@step.position}"}
           >
-            <.form
-              for={%{}}
-              action={~p"/profiles/#{@profile}/path/steps/#{@step.id}"}
-              method="put"
-              data-keep-scroll
-              id={"open-early-#{@step.position}"}
-            >
-              <input type="hidden" name="open" value="early" />
-              <button class={[
-                "btn btn-sm",
-                if(verdict(@debate) == "agree", do: "btn-primary", else: "btn-ghost")
-              ]}>
-                <.icon name="hero-lock-open-micro" class="size-4" />
-                {if verdict(@debate) == "agree", do: "Start #{@skill} now", else: "Open it anyway"}
-              </button>
-            </.form>
-          </div>
+            <input type="hidden" name="open" value="early" />
+            <button class={[
+              "btn btn-sm",
+              if(verdict(@debate) == "agree", do: "btn-primary", else: "btn-ghost")
+            ]}>
+              <.icon name="hero-lock-open-micro" class="size-4" />
+              {if verdict(@debate) == "agree", do: "Start #{@skill} now", else: "Open it anyway"}
+            </button>
+          </.form>
+          <details id={"debate-form-#{@step.position}"} class="group/argue grow">
+            <summary class="btn btn-sm btn-ghost list-none text-primary [&::-webkit-details-marker]:hidden">
+              <.icon name="hero-chat-bubble-left-right-micro" class="size-4" /> Argue again
+            </summary>
+            <.debate_form profile={@profile} step={@step} skill={@skill} waits_for={@waits_for} />
+          </details>
+        </div>
+      <% else %>
+        <div :if={@locked} class="px-4 py-3">
+          <.debate_form profile={@profile} step={@step} skill={@skill} waits_for={@waits_for} />
         </div>
       <% end %>
-      <details
-        :if={@locked}
-        id={"debate-form-#{@step.position}"}
-        class="group mt-2"
-        open={@open and is_nil(@debate)}
-      >
-        <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
-          <.icon name="hero-chat-bubble-left-right-micro" class="size-4" />
-          {if @debate, do: "Argue again", else: "Want to do this first?"}
-        </summary>
-        <.form
-          for={%{}}
-          action={~p"/profiles/#{@profile}/path/steps/#{@step.id}/debate"}
-          id={"debate-step-#{@step.position}"}
-          data-keep-scroll
-          data-busy="The AI is thinking..."
-          class="mt-2 space-y-2"
-        >
-          <label for={"reason-#{@step.position}"} class="block text-sm">
-            Why start {@skill} before {@waits_for}? The AI will tell you what it thinks.
-          </label>
-          <textarea
-            id={"reason-#{@step.position}"}
-            name="reason"
-            rows="2"
-            maxlength="500"
-            required
-            placeholder={"I already use some #{@waits_for} at work, and..."}
-            class="textarea w-full text-sm"
-          ></textarea>
-          <button class="btn btn-sm btn-outline btn-primary aria-busy:cursor-wait">
-            <span class="contents" data-busy-icon><.icon
-              name="hero-chat-bubble-left-right-micro"
-              class="size-4"
-            /></span>
-            <span class="loading loading-spinner loading-xs hidden" data-busy-spinner />
-            <span data-busy-label>Make your case</span>
-          </button>
-        </.form>
-      </details>
-    </div>
+    </section>
+    """
+  end
+
+  attr :profile, :map, required: true
+  attr :step, :map, required: true
+  attr :skill, :string, required: true
+  attr :waits_for, :string, required: true
+
+  defp debate_form(assigns) do
+    ~H"""
+    <.form
+      for={%{}}
+      action={~p"/profiles/#{@profile}/path/steps/#{@step.id}/debate"}
+      id={"debate-step-#{@step.position}"}
+      data-keep-scroll
+      data-busy="The AI is thinking..."
+      class="mt-2 space-y-2"
+    >
+      <label for={"reason-#{@step.position}"} class="block">
+        Why start {@skill} before {@waits_for}? The AI will tell you what it thinks.
+      </label>
+      <textarea
+        id={"reason-#{@step.position}"}
+        name="reason"
+        rows="2"
+        maxlength="500"
+        required
+        placeholder={"I already use some #{@waits_for} at work, and..."}
+        class="textarea w-full text-sm"
+      ></textarea>
+      <button class="btn btn-sm btn-outline btn-primary aria-busy:cursor-wait">
+        <span class="contents" data-busy-icon><.icon
+          name="hero-chat-bubble-left-right-micro"
+          class="size-4"
+        /></span>
+        <span class="loading loading-spinner loading-xs hidden" data-busy-spinner />
+        <span data-busy-label>Make your case</span>
+      </button>
+    </.form>
     """
   end
 

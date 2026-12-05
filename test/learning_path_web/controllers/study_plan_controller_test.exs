@@ -44,7 +44,7 @@ defmodule LearningPathWeb.StudyPlanControllerTest do
     |> get(~p"/profiles/#{profile}/path?plan=#{step.position}")
     |> html_response(200)
     |> LazyHTML.from_document()
-    |> LazyHTML.query("#plan-#{step.position}[open]")
+    |> LazyHTML.query("#plan-#{step.position}:not([hidden])")
   end
 
   test "shows Gemini's plan under the step", %{conn: conn, profile: profile, node: node} do

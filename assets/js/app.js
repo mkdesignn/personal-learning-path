@@ -23,11 +23,13 @@ import "phoenix_html"
 import {initSkillLevels, initSkillPickers} from "./skill_picker"
 import {initFlashes} from "./flash"
 import {initPathProgress} from "./path_progress"
+import {initStepPanels} from "./step_panels"
 import {initThemeToggle} from "./theme"
 
 initSkillPickers()
 initSkillLevels()
 initFlashes()
+initStepPanels()
 initPathProgress()
 initThemeToggle()
 
