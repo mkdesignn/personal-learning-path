@@ -51,6 +51,7 @@ defmodule LearningPathWeb.Router do
       resources "/path", PathController, only: [:create, :show, :update], singleton: true do
         resources "/steps", PathStepController, only: [:update] do
           resources "/plan", StudyPlanController, only: [:create], singleton: true
+          resources "/debate", DebateController, only: [:create], singleton: true
         end
       end
     end

@@ -38,8 +38,11 @@ mix phx.server   # http://localhost:4000
 
 ## Gemini (optional)
 
-Each step on a path can get a study plan written by Gemini. Set your key in the
-environment before you start the server:
+Each step on a path can get a study plan written by Gemini, with what you can
+skip because you know it from a similar skill or another language. On a locked
+step you can also say why you want to start it first, and Gemini argues with
+you about the order before you open it early. Set your key in the environment
+before you start the server:
 
 ```sh
 export GEMINI_API_KEY=your-key   # never put it in code or config files
@@ -53,8 +56,9 @@ so far; another needs one module with `request/4` and `name/0`.
 
 When Gemini is busy (503 or 429) the call is retried twice. Without a key, or
 when Gemini is slow (over 12 seconds), down, or answers in a shape the app
-doesn't accept, you still get a plan. It is built from the skill
-graph instead, the page says so, and you can ask Gemini again later.
+doesn't accept, you still get a plan, or an answer about the order. It is
+built from the skill graph instead, the page says so, and you can ask Gemini
+again later.
 
 ## Tests
 

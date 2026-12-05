@@ -8,7 +8,6 @@
 | Coding agent(s) and model(s) | Claude Code, Claude Opus 5.5 |
 | LLM used in the agent feature | Gemini (`gemini-3.5-flash-lite` by default, set with `GEMINI_MODEL`), called with Req |
 | Extensions built, if any | |
-
 ## Decisions
 ### D1. Build in Elixir and Rust together
 - **When:** day 1. **Area:** architecture. **Commits:** `cf70aab`
@@ -180,10 +179,8 @@
 - **Looking back:**
 ### D25. One study plan per step: the AI plan when it answers, the graph plan when it doesn't
 - **When:** day 2. **Area:** agent feature, interface. **Commits:** `c5b6d76`
-- **Context:** each Gemini plan had a "With Gemini / Without AI" switch that showed the graph plan for the same step (see D16). I asked to drop it: when Gemini answers, use its plan, and when it does not, use the plan without AI. **Options considered:** keep the switch; hide it behind a link; remove it.
-- **Choice:** remove the switch. A step shows Gemini's plan when Gemini answered, and the plan from the skill graph when it didn't, with the note and the "Ask Gemini again" button as before. The page hint now says you still get a plan when Gemini can't answer.
+- **Choice:** I asked to drop the "With Gemini / Without AI" switch on Gemini plans (see D16). A step shows Gemini's plan when Gemini answered, and the plan from the skill graph when it didn't, with the note and the "Ask Gemini again" button as before. The page hint now says you still get a plan when Gemini can't answer.
 - **Why:** one plan per step is simpler to read, and the fallback is still visible exactly when it matters. The page no longer builds a graph plan for every Gemini plan on each view, and a CSS rule and a function go away.
-- **Agent's role:** the agent removed the switch, its CSS and the unused `graph_plan`, updated the hint and tests, and checked both cases in a browser.
 - **Looking back:**
 ### D26. Each study plan says what you can skip, from a similar skill or another language
 - **When:** day 2. **Area:** agent feature. **Commits:** `6e13c38`
@@ -192,5 +189,11 @@
 - **Why:** the plan is where you decide what to study, so the skip list belongs there, and it works with or without Gemini. Hours stay as they are: what a language saves is a guess, and the estimate rules are tested and explained on the page.
 - **Agent's role:** the agent found that languages are not linked in the graph, wrote the prompt, check, fallback, page and 8 tests, and checked real Gemini and fallback plans in a browser.
 - **Looking back:**
-
+### D27. An agent that argues with you about the order of the steps
+- **When:** day 2. **Area:** agent feature, domain logic. **Commits:** 
+- **Context:** a locked step waits for the step it builds on, and the page never said why or let you disagree. I asked for the brief's idea of an agent that argues about the order. **Options considered:** let Gemini reorder the path; unlock any step with no questions; argue first, then let you open the step early.
+- **Choice:** a locked step has "Want to do this first?": you say why, and Gemini answers with a verdict (agree or wait), a reply and up to three points, saved on the step. It is told to keep the order unless your reason shows you know what the earlier step teaches. Only after an answer can you open the step early (`opened_early_at`); it can then be done before the step above it. Without AI, the reply comes from the graph and never agrees. Answer checks moved to `LLM.Answer` for both features.
+- **Why:** the path stays rule-based and the final call stays yours, so Gemini can't break the order, only argue about it. The first prompt agreed even with "Node.js looks boring", so it was made to push back on reasons like that.
+- **Agent's role:** the agent designed the flow, wrote the module, routes, page and 18 tests, and tried weak and strong reasons against real Gemini, which led to the stricter prompt.
+- **Looking back:**
 ## Anything else

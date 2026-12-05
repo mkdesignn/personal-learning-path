@@ -12,6 +12,10 @@ defmodule LearningPath.Paths.Step do
   * `study_plan` is the step's study plan, if one was asked for (see
     `LearningPath.StudyPlans`), and `study_plan_source` says who wrote it:
     `"gemini"` or `"fallback"`.
+  * `debate` is the last time the developer argued to do a locked step early,
+    and what the agent said back (see `LearningPath.Debates`).
+  * `opened_early_at` is set when the developer opened the step before the
+    step it builds on was done.
   """
 
   use Ecto.Schema
@@ -29,6 +33,8 @@ defmodule LearningPath.Paths.Step do
     field :completed_at, :utc_datetime
     field :study_plan, :map
     field :study_plan_source, :string
+    field :debate, :map
+    field :opened_early_at, :utc_datetime
 
     belongs_to :path, Path
   end

@@ -228,6 +228,142 @@ defmodule LearningPathWeb.PathHTML do
     """
   end
 
+  @doc "The name of the step a step waits for, or nil at the top of the line."
+  def waits_for(path, step) do
+    case Paths.builds_on_step(path.steps, step) do
+      nil -> nil
+      waits_for -> Skills.name(waits_for.skill_id)
+    end
+  end
+
+  @doc """
+  Arguing about the order, on a locked step or one opened early: a form to
+  say why you want to start it first, and the agent's last answer, with a
+  button to open the step once it has answered.
+  """
+  attr :profile, :map, required: true
+  attr :step, :map, required: true
+  attr :locked, :boolean, required: true
+  attr :waits_for, :string, required: true
+  attr :open, :boolean, default: false
+
+  def debate(assigns) do
+    assigns =
+      assign(assigns,
+        debate: assigns.step.debate,
+        skill: Skills.name(assigns.step.skill_id),
+        llm: LearningPath.LLM.name()
+      )
+
+    ~H"""
+    <div id={"debate-#{@step.position}"} class="mt-3 scroll-mt-24" data-debate>
+      <%= if @debate do %>
+        <div
+          class="rounded-box border border-base-300 bg-base-100 text-sm"
+          data-verdict={verdict(@debate)}
+        >
+          <div class="border-b border-base-300 px-4 py-2.5">
+            <p class="text-xs font-semibold text-base-content/60">You</p>
+            <p class="mt-0.5 italic text-base-content/80" data-debate-reason>"{@debate["reason"]}"</p>
+          </div>
+          <div class="space-y-2 px-4 py-3">
+            <p class="flex items-center gap-1.5 font-semibold">
+              <%= case verdict(@debate) do %>
+                <% "agree" -> %>
+                  <.icon name="hero-hand-thumb-up-micro" class="size-4 text-success" />
+                  {@llm} agrees
+                <% "disagree" -> %>
+                  <.icon name="hero-hand-raised-micro" class="size-4 text-warning" />
+                  {@llm} says wait
+                <% "graph" -> %>
+                  <.icon name="hero-share-micro" class="size-4 text-base-content/60" />
+                  From the skill graph
+              <% end %>
+            </p>
+            <p data-debate-reply>{@debate["reply"]}</p>
+            <ul class="space-y-1 text-base-content/80">
+              <li :for={point <- @debate["points"]} class="flex gap-2">
+                <.icon
+                  name="hero-chevron-right-micro"
+                  class="mt-0.5 size-4 shrink-0 text-base-content/50"
+                />
+                <span>{point}</span>
+              </li>
+            </ul>
+            <p :if={!@locked and @step.opened_early_at} class="text-xs text-base-content/60">
+              You opened {@skill} early, before {@waits_for}.
+            </p>
+          </div>
+          <div
+            :if={@locked}
+            class="flex flex-wrap items-center gap-2 border-t border-base-300 px-4 py-2.5"
+          >
+            <.form
+              for={%{}}
+              action={~p"/profiles/#{@profile}/path/steps/#{@step.id}"}
+              method="put"
+              data-keep-scroll
+              id={"open-early-#{@step.position}"}
+            >
+              <input type="hidden" name="open" value="early" />
+              <button class={[
+                "btn btn-sm",
+                if(verdict(@debate) == "agree", do: "btn-primary", else: "btn-ghost")
+              ]}>
+                <.icon name="hero-lock-open-micro" class="size-4" />
+                {if verdict(@debate) == "agree", do: "Start #{@skill} now", else: "Open it anyway"}
+              </button>
+            </.form>
+          </div>
+        </div>
+      <% end %>
+      <details
+        :if={@locked}
+        id={"debate-form-#{@step.position}"}
+        class="group mt-2"
+        open={@open and is_nil(@debate)}
+      >
+        <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
+          <.icon name="hero-chat-bubble-left-right-micro" class="size-4" />
+          {if @debate, do: "Argue again", else: "Want to do this first?"}
+        </summary>
+        <.form
+          for={%{}}
+          action={~p"/profiles/#{@profile}/path/steps/#{@step.id}/debate"}
+          id={"debate-step-#{@step.position}"}
+          data-keep-scroll
+          data-busy={"#{@llm} is thinking..."}
+          class="mt-2 space-y-2"
+        >
+          <label for={"reason-#{@step.position}"} class="block text-sm">
+            Why start {@skill} before {@waits_for}? {@llm} will tell you what it thinks.
+          </label>
+          <textarea
+            id={"reason-#{@step.position}"}
+            name="reason"
+            rows="2"
+            maxlength="500"
+            required
+            placeholder={"I already use some #{@waits_for} at work, and..."}
+            class="textarea w-full text-sm"
+          ></textarea>
+          <button class="btn btn-sm btn-outline btn-primary aria-busy:cursor-wait">
+            <span class="contents" data-busy-icon><.icon
+              name="hero-chat-bubble-left-right-micro"
+              class="size-4"
+            /></span>
+            <span class="loading loading-spinner loading-xs hidden" data-busy-spinner />
+            <span data-busy-label>Make your case</span>
+          </button>
+        </.form>
+      </details>
+    </div>
+    """
+  end
+
+  defp verdict(%{"source" => "fallback"}), do: "graph"
+  defp verdict(%{"verdict" => verdict}), do: verdict
+
   attr :plan, :map, required: true
 
   defp plan_body(assigns) do

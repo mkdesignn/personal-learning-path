@@ -20,6 +20,7 @@ defmodule LearningPath.StudyPlans do
   """
 
   alias LearningPath.LLM
+  alias LearningPath.LLM.Answer
   alias LearningPath.Paths
   alias LearningPath.Paths.{Path, Step}
   alias LearningPath.Profiles.Profile
@@ -180,11 +181,11 @@ defmodule LearningPath.StudyPlans do
         } = answer
       )
       when is_list(focus) do
-    with {:ok, summary} <- text(summary, @max_text),
-         {:ok, project} <- text(project, @max_text),
-         {:ok, done_when} <- text(done_when, @max_text),
-         {:ok, focus} <- items(focus, 2..6),
-         {:ok, skip} <- items(Map.get(answer, "skip", []), 0..@max_skip) do
+    with {:ok, summary} <- Answer.text(summary, @max_text),
+         {:ok, project} <- Answer.text(project, @max_text),
+         {:ok, done_when} <- Answer.text(done_when, @max_text),
+         {:ok, focus} <- Answer.items(focus, 2..6, @max_item),
+         {:ok, skip} <- Answer.items(Map.get(answer, "skip", []), 0..@max_skip, @max_item) do
       {:ok,
        %{
          "summary" => summary,
@@ -206,16 +207,6 @@ defmodule LearningPath.StudyPlans do
       end
     end
   end
-
-  defp items(items, range) when is_list(items) do
-    items = Enum.map(items, &text(&1, @max_item))
-
-    if length(items) in range and Enum.all?(items, &match?({:ok, _}, &1)),
-      do: {:ok, Enum.map(items, &elem(&1, 1))},
-      else: :error
-  end
-
-  defp items(_items, _range), do: :error
 
   # The skill it builds on and the other languages they know are where
   # Gemini should look first. Without either it may still find something, but
@@ -241,13 +232,6 @@ defmodule LearningPath.StudyPlans do
       do: for(%{name: name} <- known, name != builds_on, Skills.language?(name), do: name),
       else: []
   end
-
-  defp text(value, max) when is_binary(value) do
-    value = String.trim(value)
-    if value != "" and String.length(value) <= max, do: {:ok, value}, else: :error
-  end
-
-  defp text(_value, _max), do: :error
 
   # "PHP (advanced, 6 years)", "MySQL (beginner)".
   defp known_with_levels(profile, known) do

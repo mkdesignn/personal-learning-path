@@ -82,10 +82,12 @@ defmodule LearningPathWeb.PathController do
           # Coming back from ticking a step, asking for a plan or setting the
           # pace: don't draw the line in again, and mark the step that changed
           # so its marker can pop.
-          animate?: Enum.all?(["step", "plan", "pace"], &is_nil(conn.params[&1])),
+          animate?: Enum.all?(["step", "plan", "pace", "debate"], &is_nil(conn.params[&1])),
           changed_position: conn.params["step"],
           # Coming back from asking for a study plan: show it open.
-          open_plan: conn.params["plan"]
+          open_plan: conn.params["plan"],
+          # Coming back from arguing about a step: show its form open.
+          open_debate: conn.params["debate"]
         )
     end
   end

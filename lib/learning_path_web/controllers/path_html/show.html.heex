@@ -135,6 +135,9 @@
           It also says what you can skip because you know it already, from a similar skill or another language.
           Press <span class="font-semibold text-base-content">Get a study plan</span>
           on a step. If {LearningPath.LLM.name()} can't answer, you still get a plan, built from the skill graph.
+          Want to start a locked step early? Press
+          <span class="font-semibold text-base-content">Want to do this first?</span>
+          and say why: {LearningPath.LLM.name()} argues with you about the order.
         </span>
       </p>
     </header>
@@ -215,6 +218,14 @@
               label="Get a study plan"
             />
           </div>
+          <.debate
+            :if={row.status == :locked or (row.step.debate && row.status != :done)}
+            profile={@profile}
+            step={row.step}
+            locked={row.status == :locked}
+            waits_for={waits_for(@path, row.step)}
+            open={to_string(row.step.position) == @open_debate}
+          />
           <.study_plan
             :if={row.step.study_plan}
             profile={@profile}

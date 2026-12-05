@@ -102,7 +102,7 @@ defmodule LearningPath.Paths do
 
   ## Changes
 
-  @carried_fields [:completed_at, :study_plan, :study_plan_source]
+  @carried_fields [:completed_at, :study_plan, :study_plan_source, :debate, :opened_early_at]
 
   @doc """
   Rebuilds a profile's path after the profile changed, keeping the progress.
@@ -277,8 +277,8 @@ defmodule LearningPath.Paths do
         cond do
           done?(step) -> :done
           next && step.id == next.id -> :next
-          ready?(steps, step) -> :open
-          true -> :locked
+          locked?(path, step) -> :locked
+          true -> :open
         end
 
       {step.id, state}
@@ -315,6 +315,30 @@ defmodule LearningPath.Paths do
     end
   end
 
+  @doc """
+  Opens a locked step before the step it builds on is done. Only after the
+  developer argued for it (see `LearningPath.Debates`), so the agent had its say.
+  """
+  @spec open_early(Path.t(), integer()) ::
+          {:ok, Path.t()} | {:error, :not_found | :not_locked | :not_argued}
+  def open_early(%Path{} = path, step_id) do
+    with %Step{} = step <- Enum.find(path.steps, &(&1.id == step_id)) || {:error, :not_found},
+         :ok <- if(locked?(path, step), do: :ok, else: {:error, :not_locked}),
+         :ok <- if(step.debate, do: :ok, else: {:error, :not_argued}) do
+      step
+      |> Ecto.Changeset.change(opened_early_at: DateTime.utc_now(:second))
+      |> Repo.update!()
+
+      {:ok, Repo.preload(path, :steps, force: true)}
+    end
+  end
+
+  @doc "Whether a step waits for the step it builds on."
+  @spec locked?(Path.t(), Step.t()) :: boolean()
+  def locked?(%Path{steps: steps}, %Step{} = step) do
+    not done?(step) and not ready?(steps, step)
+  end
+
   defp check_change(steps, step, true) do
     if ready?(steps, step), do: :ok, else: {:error, :locked}
   end
@@ -342,6 +366,10 @@ defmodule LearningPath.Paths do
     |> Enum.drop(1)
     |> Enum.take_while(&(&1.depth > step.depth))
   end
+
+  # A step is ready when the step it builds on is done, or when the developer
+  # opened it early after arguing for it.
+  defp ready?(_steps, %Step{opened_early_at: %DateTime{}}), do: true
 
   defp ready?(steps, step) do
     case builds_on_step(steps, step) do
