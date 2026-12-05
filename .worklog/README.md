@@ -189,7 +189,7 @@
 - **Agent's role:** the agent designed the flow, wrote the module, routes, page and 18 tests, and tried weak and strong reasons against real Gemini, which led to the stricter prompt.
 - **Looking back:**
 ### D28. A daily pace: 20 minutes each workday, kind to missed days
-- **When:** day 2. **Area:** domain logic, interface. **Commits:** 
+- **When:** day 2. **Area:** domain logic, interface. **Commits:** `4d8045d`
 - **Context:** I asked for the brief's idea of a path that fits into the 20 minutes before standup and still works after a missed day. Paces were 5, 10 or 20 hours a week, and a step (25 hours for Node.js) was the smallest unit. **Options considered:** a smaller weekly pace; daily sessions with streaks and catch-up; daily sessions where a missed day only moves the finish date.
 - **Choice:** a "20 min a day" pace. The path page shows "Today's 20 minutes": the next step, session 4 of 75, and the focus point of its study plan for that session. "Done for today" counts it on the step (`sessions_done`), and the last session marks the step done. Sessions are on workdays, so the finish date skips weekends. After a gap the page says how many workdays were missed and how far the finish date moved, and the next session is just the next one. The maths is in `Paths.Daily`.
 - **Why:** 20 minutes only works if the app says what to do in them, so the session comes from the plan you already have, with or without Gemini. Streaks and catch-up punish the missed day the brief asks about, so there are none. Session time counts in the progress bar, so it moves every day.
