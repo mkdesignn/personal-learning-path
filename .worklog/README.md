@@ -190,7 +190,7 @@
 - **Agent's role:** the agent designed the sessions, wrote the date maths, pages and 13 tests, and checked missed days on the running app. A second session found that rebuilding a path gave new steps no `sessions_done`, which broke 7 tests, and fixed it.
 - **Looking back:**
 ### D29. Pages say "AI", not the name of the provider
-- **When:** day 2. **Area:** agent feature, interface. **Commits:** 
+- **When:** day 2. **Area:** agent feature, interface. **Commits:** `67c0286`
 - **Context:** the pages said "written by Gemini" and "Gemini says wait". I asked what happens if we change Gemini to OpenAI. The labels already came from the provider's `name/0`, but plans and debates were saved with the source `"gemini"`, so an OpenAI answer would have been saved as a Gemini one. **Options considered:** keep showing the provider's name; a generic word on the pages. **Choice:** pages and messages say "AI" ("written by AI", "The AI says wait"). The saved source is `"ai"`, and a migration renames the old rows. `name/0` stays on the provider, for the server log only. The README and this log still say Gemini is the provider.
 - **Why:** a new provider then needs one module and no copy or data changes, and the page reads the same whichever model answers. Trade-off: the page no longer says which model wrote a plan. **Agent's role:** the agent found the provider name was already pluggable but the saved source was not, and asked me which wording to use. It made the change, the migration and a test that the page never names the provider.
 - **Looking back:**
