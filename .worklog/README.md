@@ -7,7 +7,7 @@
 | Interface (API, CLI, UI, other) | Server-rendered HTML pages (Phoenix controllers, no LiveView) |
 | Coding agent(s) and model(s) | Claude Code, Claude Opus 5.5 |
 | LLM used in the agent feature | Gemini (`gemini-3.5-flash-lite` by default, set with `GEMINI_MODEL`), called with Req |
-| Extensions built, if any | |
+| Extensions built, if any | All in Elixir: 1. skill search that forgives typos and aliases (D9); 2. add or remove gaps, and the path keeps your progress (D18); 3. years as a developer change the hours (D21); 4. your own pace with a finish date (D22); 5. a "you can skip" list in each study plan (D26); 6. an agent that argues about the order of the steps (D27); 7. a 20 minute daily pace that is kind to missed days (D28); 8. one command to run it with Docker (D23) |
 ## Decisions
 ### D1. Build in Elixir and Rust together
 - **When:** day 1. **Area:** architecture. **Commits:** `cf70aab`
