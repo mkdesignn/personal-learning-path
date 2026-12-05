@@ -7,8 +7,8 @@
 // elements with an id on screen sit. After the reload the first of them that
 // still exists is put back at the same spot, so nothing moves under you.
 // Folded sections marked data-reopen that were open are opened again first. Then
-// the path page glides to the step to work on next, or to the study plan that
-// was just written.
+// the path page glides to the step to work on next, or to the study plan or
+// answer to your case that was just written.
 //
 // Asking the AI for a plan can take a few seconds, so those buttons show a
 // spinner and can't be pressed twice.
@@ -85,21 +85,26 @@ export const initPathProgress = () => {
   // On the profile page, staying in place is enough.
   if (!document.getElementById("path-line")) return
 
-  const plan = new URLSearchParams(location.search).get("plan")
-  const next = plan
+  // After a study plan or an answer to your case, stay with that step. Only
+  // after ticking a step does the page move on to the next one.
+  const params = new URLSearchParams(location.search)
+  const plan = params.get("plan")
+  const debate = params.get("debate")
+  const answer = plan
     ? document.getElementById(`plan-${plan}`)
-    : document.querySelector('#path-line [data-status="next"]')
+    : debate && document.getElementById(`debate-${debate}`)
+  const next = answer || document.querySelector('#path-line [data-status="next"]')
   if (!next) return
 
   const box = next.getBoundingClientRect()
   const inView = box.top >= 80 && box.bottom <= window.innerHeight - 40
-  // A plan taller than the screen is in view once its top is.
-  const planTopInView = plan && box.top >= 80 && box.top <= window.innerHeight / 2
-  if (inView || planTopInView) return
+  // A plan or answer taller than the screen is in view once its top is.
+  const topInView = answer && box.top >= 80 && box.top <= window.innerHeight / 2
+  if (inView || topInView) return
 
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
   // Wait a moment so the change on the step just ticked is seen first.
   setTimeout(() => {
-    next.scrollIntoView({behavior: reduced ? "instant" : "smooth", block: plan ? "start" : "center"})
+    next.scrollIntoView({behavior: reduced ? "instant" : "smooth", block: answer ? "start" : "center"})
   }, reduced ? 0 : 450)
 }
