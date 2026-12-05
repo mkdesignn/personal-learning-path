@@ -5,7 +5,6 @@ defmodule LearningPathWeb.PathController do
   alias LearningPath.Paths.Estimate
   alias LearningPath.Profiles
   alias LearningPath.Skills
-  alias LearningPath.StudyPlans
   alias LearningPathWeb.PathHTML
 
   def create(conn, %{"profile_id" => profile_id}) do
@@ -86,17 +85,8 @@ defmodule LearningPathWeb.PathController do
           animate?: Enum.all?(["step", "plan", "pace"], &is_nil(conn.params[&1])),
           changed_position: conn.params["step"],
           # Coming back from asking for a study plan: show it open.
-          open_plan: conn.params["plan"],
-          graph_plans: graph_plans(profile, path)
+          open_plan: conn.params["plan"]
         )
-    end
-  end
-
-  # For every plan the language model wrote, the plan the same step gets
-  # without it, to show side by side.
-  defp graph_plans(profile, path) do
-    for step <- path.steps, step.study_plan_source == "gemini", into: %{} do
-      {step.id, StudyPlans.graph_plan(profile, path.steps, step)}
     end
   end
 end

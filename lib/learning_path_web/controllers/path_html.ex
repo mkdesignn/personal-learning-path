@@ -174,25 +174,19 @@ defmodule LearningPathWeb.PathHTML do
   end
 
   @doc """
-  A step's saved study plan, folded away unless `open`.
-
-  When the language model wrote it and `graph_plan` is given, a switch shows
-  the plan the same step gets without AI, so the difference can be seen. The
-  switch is two radio buttons and a CSS rule in app.css, no JavaScript.
+  A step's saved study plan, folded away unless `open`. It shows the language
+  model's plan when the model answered, and the plan from the skill graph when
+  it didn't, with a button to ask the model again.
   """
   attr :profile, :map, required: true
   attr :step, :map, required: true
   attr :open, :boolean, default: false
-  attr :graph_plan, :map, default: nil
 
   def study_plan(assigns) do
-    gemini? = assigns.step.study_plan_source == "gemini"
-
     assigns =
       assign(assigns,
         plan: assigns.step.study_plan,
-        gemini?: gemini?,
-        compare?: gemini? and is_map(assigns.graph_plan),
+        gemini?: assigns.step.study_plan_source == "gemini",
         llm: LearningPath.LLM.name()
       )
 
@@ -213,41 +207,8 @@ defmodule LearningPathWeb.PathHTML do
           class="ml-auto size-4 text-base-content/50 transition-transform group-open:rotate-180"
         />
       </summary>
-      <div class="space-y-4 border-t border-base-300 px-4 pt-3 pb-4 text-sm" data-compare={@compare?}>
-        <div
-          :if={@compare?}
-          role="radiogroup"
-          aria-label="Which plan to show"
-          class="inline-flex rounded-field border border-base-300 p-0.5 text-xs"
-        >
-          <label
-            :for={{value, label} <- [{"ai", "With #{@llm}"}, {"graph", "Without AI"}]}
-            class={[segment_class(), "font-medium"]}
-          >
-            <input
-              type="radio"
-              class="sr-only"
-              name={"compare-#{@step.position}"}
-              value={value}
-              checked={value == "ai"}
-              data-compare-input={value}
-              id={"compare-#{@step.position}-#{value}"}
-            />
-            {label}
-          </label>
-        </div>
-        <div data-pane="ai" class="space-y-4">
-          <p :if={@compare?} class="text-xs text-base-content/60">
-            Written for you, from what you know, your levels, your experience and your goal.
-          </p>
-          <.plan_body plan={@plan} />
-        </div>
-        <div :if={@compare?} data-pane="graph" class="space-y-4">
-          <p class="text-xs text-base-content/60">
-            What every developer at this step gets without AI: fixed sentences filled in from the skill graph.
-          </p>
-          <.plan_body plan={@graph_plan} />
-        </div>
+      <div class="space-y-4 border-t border-base-300 px-4 pt-3 pb-4 text-sm">
+        <.plan_body plan={@plan} />
         <div
           :if={!@gemini?}
           class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-base-200 px-3 py-2"

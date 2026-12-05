@@ -172,9 +172,3 @@
   }
 }
 
-/* "With and without AI" on a study plan: the checked radio picks the pane
-   to show, so the switch works without JavaScript. */
-[data-compare]:has([data-compare-input="graph"]:checked) [data-pane="ai"],
-[data-compare]:not(:has([data-compare-input="graph"]:checked)) [data-pane="graph"] {
-  display: none;
-}

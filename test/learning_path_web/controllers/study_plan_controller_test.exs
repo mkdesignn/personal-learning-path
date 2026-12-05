@@ -59,31 +59,16 @@ defmodule LearningPathWeb.StudyPlanControllerTest do
     plan = open_plan(conn, profile, node)
     assert plan |> LazyHTML.attribute("data-source") == ["gemini"]
 
-    ai = LazyHTML.query(plan, ~s([data-pane="ai"]))
-    assert ai |> LazyHTML.query("[data-plan-summary]") |> LazyHTML.text() =~ "runs the JavaScript"
-    assert ai |> LazyHTML.query("li") |> Enum.count() == 3
+    assert plan |> LazyHTML.query("[data-plan-summary]") |> LazyHTML.text() =~
+             "runs the JavaScript"
 
-    # The plan without AI is there to compare, built from the skill graph.
-    assert plan |> LazyHTML.query("#compare-#{node.position}-graph") |> Enum.count() == 1
+    assert plan |> LazyHTML.query("li") |> Enum.count() == 3
 
-    assert plan |> LazyHTML.query(~s([data-pane="graph"] [data-plan-summary])) |> LazyHTML.text() =~
-             "Node.js"
+    # Only Gemini's plan is shown, no second plan from the skill graph.
+    assert plan |> LazyHTML.query("[data-plan-summary]") |> Enum.count() == 1
 
     # Gemini's plan doesn't offer to ask again.
     assert plan |> LazyHTML.query("#plan-step-#{node.position}") |> Enum.count() == 0
-  end
-
-  test "a plan from the skill graph has nothing to compare", %{
-    conn: conn,
-    profile: profile,
-    node: node
-  } do
-    Req.Test.stub(LearningPath.LLM.Gemini, &Req.Test.transport_error(&1, :timeout))
-    conn = ask(conn, profile, node)
-    plan = open_plan(conn, profile, node)
-
-    assert plan |> LazyHTML.query("[data-compare-input]") |> Enum.count() == 0
-    assert plan |> LazyHTML.query(~s([data-pane="graph"])) |> Enum.count() == 0
   end
 
   test "still shows a plan when Gemini fails, and says so", %{

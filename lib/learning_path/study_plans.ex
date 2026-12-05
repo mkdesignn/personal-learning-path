@@ -87,19 +87,6 @@ defmodule LearningPath.StudyPlans do
   end
 
   @doc """
-  The plan a step gets without the language model, built from the skill graph.
-  The path page shows it next to the model's plan, so you can see what the
-  model adds. It makes no call, so it is cheap to build on every page view.
-  """
-  @spec graph_plan(Profile.t(), [Step.t()], Step.t()) :: map() | nil
-  def graph_plan(%Profile{} = profile, steps, %Step{} = step) do
-    case facts(profile, steps, step) do
-      {:ok, facts} -> Fallback.plan(facts)
-      :error -> nil
-    end
-  end
-
-  @doc """
   What the prompt and the fallback know about a step: the skill, what it
   builds on, the skills the developer knows (with their level), their
   experience and goal, and the steps waiting on it. Never their name.

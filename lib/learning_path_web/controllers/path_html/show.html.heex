@@ -133,9 +133,7 @@
         <span>
           Each step can get a study plan written by {LearningPath.LLM.name()} for you, from what you know, your levels and your goal.
           Press <span class="font-semibold text-base-content">Get a study plan</span>
-          on a step, then switch to
-          <span class="font-semibold text-base-content">Without AI</span>
-          to see the plan everyone would get.
+          on a step. If {LearningPath.LLM.name()} can't answer, you still get a plan, built from the skill graph.
         </span>
       </p>
     </header>
@@ -221,7 +219,6 @@
             profile={@profile}
             step={row.step}
             open={to_string(row.step.position) == @open_plan}
-            graph_plan={@graph_plans[row.step.id]}
           />
         </:actions>
       </.line_row>
