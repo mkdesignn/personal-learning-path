@@ -190,7 +190,7 @@
 - **Agent's role:** the agent found that languages are not linked in the graph, wrote the prompt, check, fallback, page and 8 tests, and checked real Gemini and fallback plans in a browser.
 - **Looking back:**
 ### D27. An agent that argues with you about the order of the steps
-- **When:** day 2. **Area:** agent feature, domain logic. **Commits:** 
+- **When:** day 2. **Area:** agent feature, domain logic. **Commits:** `b24d75c`
 - **Context:** a locked step waits for the step it builds on, and the page never said why or let you disagree. I asked for the brief's idea of an agent that argues about the order. **Options considered:** let Gemini reorder the path; unlock any step with no questions; argue first, then let you open the step early.
 - **Choice:** a locked step has "Want to do this first?": you say why, and Gemini answers with a verdict (agree or wait), a reply and up to three points, saved on the step. It is told to keep the order unless your reason shows you know what the earlier step teaches. Only after an answer can you open the step early (`opened_early_at`); it can then be done before the step above it. Without AI, the reply comes from the graph and never agrees. Answer checks moved to `LLM.Answer` for both features.
 - **Why:** the path stays rule-based and the final call stays yours, so Gemini can't break the order, only argue about it. The first prompt agreed even with "Node.js looks boring", so it was made to push back on reasons like that.
