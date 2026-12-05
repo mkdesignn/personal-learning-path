@@ -2,11 +2,40 @@
 
 You enter your current skills and a goal. The service shows which skills you're missing, gives you a step-by-step path to learn them, and tracks your progress.
 
-Short on time? Pick the "20 min a day" pace: the path page then shows one
-session for today, taken from the step's study plan. A missed day adds no
-work: the next session is just the next one, and the finish date moves.
-
 **Stack:** Elixir (Phoenix, Ecto, SQLite).
+
+## What it does
+
+The five core parts:
+
+1. **Skill profile:** your name, years as a developer, the skills you know with
+   a level for each, and a goal in your own words with the skills it needs.
+   Profiles can be listed, edited and deleted.
+2. **Gap analysis:** the skills you are missing, in the order you would learn
+   them, with what each one builds on. A skill counts as known when you know
+   one that builds on it.
+3. **Learning path:** ordered steps with hours from fixed rules, explained on
+   the page, and a finish date at the pace you pick.
+4. **Progress:** tick a step done and the next one opens; the path shows how
+   far you are.
+5. **Agent:** the AI writes a study plan for a step. When the AI fails, you
+   still get a plan, built from the skill graph.
+
+Extensions on top:
+
+- Skill search that forgives typos and aliases ("javscript", "k8s").
+- Add or remove goals later: the path follows and keeps what is done.
+- Your years as a developer change the hours of every step.
+- Your own pace (5, 10 or 20 hours a week) with a finish date.
+- Each study plan says what you can skip, because you know a similar skill or
+  another language.
+- An agent that argues with you about the order: want a locked step first?
+  Make your case, the AI answers, and you can still open it anyway.
+- "20 min a day": one short session each workday, taken from the study plan.
+  A missed day adds no work, only the finish date moves.
+- One command to run it all with Docker.
+
+The decision log in `.worklog/README.md` explains each choice.
 
 ## Layout
 
@@ -14,6 +43,9 @@ work: the next session is just the next one, and the finish date moves.
 - `lib/learning_path_web/`: the web pages
 - `priv/data/skills.json`: the skill graph from the challenge starter kit
 - `.worklog/README.md`: decision log
+- `CLAUDE.md`, `AGENTS.md`: the rules the coding agent (Claude Code) follows
+- `.worklog/sessions/`: the agent's session logs per day, with personal data removed
+- `.worklog/agent-memory/`: the notes the agent keeps between sessions
 
 ## Run it with Docker (easiest)
 
@@ -55,13 +87,15 @@ mix phx.server
 ```
 
 Calls go through `LearningPath.LLM`, which checks the key, sets the time
-limit and catches crashes for any provider. Gemini (`LearningPath.LLM.Gemini`) is the only one
-so far; another needs one module with `request/4` and `name/0`.
+limit and catches crashes for any provider. Gemini (`LearningPath.LLM.Gemini`)
+is the only one so far; another needs one module with `request/4` and
+`name/0`. The pages only ever say "AI", so a new provider changes no text, and
+`name/0` only shows in the server log.
 
 When Gemini is busy (503 or 429) the call is retried twice. Without a key, or
 when Gemini is slow (over 12 seconds), down, or answers in a shape the app
 doesn't accept, you still get a plan, or an answer about the order. It is
-built from the skill graph instead, the page says so, and you can ask Gemini
+built from the skill graph instead, the page says so, and you can ask the AI
 again later.
 
 ## Tests
