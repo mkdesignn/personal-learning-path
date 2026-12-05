@@ -71,17 +71,17 @@ defmodule LearningPath.StudyPlans do
 
   @doc """
   Writes a study plan for a step and saves it on the step. Returns the updated
-  step and either `:gemini` or `{:fallback, reason}`. Never fails because of
+  step and either `:ai` or `{:fallback, reason}`. Never fails because of
   Gemini: only a missing step is an error.
   """
   @spec create_plan(Profile.t(), Path.t(), integer(), keyword()) ::
-          {:ok, Step.t(), :gemini | {:fallback, fallback_reason()}} | {:error, :not_found}
+          {:ok, Step.t(), :ai | {:fallback, fallback_reason()}} | {:error, :not_found}
   def create_plan(%Profile{} = profile, %Path{steps: steps}, step_id, opts \\ []) do
     with %Step{} = step <- Enum.find(steps, &(&1.id == step_id)) || {:error, :not_found},
          {:ok, facts} <- facts(profile, steps, step) do
       {plan, source} =
         case ask_llm(facts, opts) do
-          {:ok, plan} -> {plan, :gemini}
+          {:ok, plan} -> {plan, :ai}
           {:error, reason} -> {Fallback.plan(facts), {:fallback, reason}}
         end
 
@@ -89,7 +89,7 @@ defmodule LearningPath.StudyPlans do
         step
         |> Ecto.Changeset.change(
           study_plan: plan,
-          study_plan_source: if(source == :gemini, do: "gemini", else: "fallback")
+          study_plan_source: if(source == :ai, do: "ai", else: "fallback")
         )
         |> Repo.update!()
 

@@ -12,7 +12,7 @@ defmodule LearningPath.Debates do
   The answer is saved on the step as a map with string keys:
 
       %{"reason" => "...", "verdict" => "agree" | "disagree", "reply" => "...",
-        "points" => ["...", ...], "source" => "gemini" | "fallback", "at" => "..."}
+        "points" => ["...", ...], "source" => "ai" | "fallback", "at" => "..."}
 
   When the model can't answer (no key, too slow, an error, a broken answer),
   the reply comes from the skill graph instead: what the step builds on, and
@@ -73,13 +73,13 @@ defmodule LearningPath.Debates do
 
   @doc """
   Argues about starting a locked step now, and saves the answer on the step.
-  Returns the updated step and `:gemini` or `{:fallback, reason}`.
+  Returns the updated step and `:ai` or `{:fallback, reason}`.
 
   Only a locked step can be argued about, and the reason can't be empty or
   longer than #{@max_reason} characters.
   """
   @spec argue(Profile.t(), Path.t(), integer(), String.t() | nil, keyword()) ::
-          {:ok, Step.t(), :gemini | {:fallback, fallback_reason()}}
+          {:ok, Step.t(), :ai | {:fallback, fallback_reason()}}
           | {:error, :not_found | :not_locked | :no_reason}
   def argue(%Profile{} = profile, %Path{} = path, step_id, reason, opts \\ []) do
     with %Step{} = step <- Enum.find(path.steps, &(&1.id == step_id)) || {:error, :not_found},
@@ -88,14 +88,14 @@ defmodule LearningPath.Debates do
          {:ok, facts} <- facts(profile, path, step) do
       {answer, source} =
         case ask_llm(facts, reason, opts) do
-          {:ok, answer} -> {answer, :gemini}
+          {:ok, answer} -> {answer, :ai}
           {:error, why} -> {fallback(facts), {:fallback, why}}
         end
 
       debate =
         Map.merge(answer, %{
           "reason" => reason,
-          "source" => if(source == :gemini, do: "gemini", else: "fallback"),
+          "source" => if(source == :ai, do: "ai", else: "fallback"),
           "at" => DateTime.utc_now(:second) |> DateTime.to_iso8601()
         })
 
@@ -154,7 +154,7 @@ defmodule LearningPath.Debates do
     %{
       "verdict" => "disagree",
       "reply" =>
-        "#{LLM.name()} could not weigh your reason just now, so this answer goes by the skill graph: " <>
+        "The AI could not weigh your reason just now, so this answer goes by the skill graph: " <>
           "#{facts.skill} builds on #{facts.waits_for}, so your path has #{facts.waits_for} first.",
       "points" =>
         [

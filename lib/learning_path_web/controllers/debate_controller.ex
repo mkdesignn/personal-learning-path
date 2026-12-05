@@ -7,7 +7,6 @@ defmodule LearningPathWeb.DebateController do
   use LearningPathWeb, :controller
 
   alias LearningPath.Debates
-  alias LearningPath.LLM
   alias LearningPath.Paths
   alias LearningPath.Profiles
   alias LearningPath.Skills
@@ -47,18 +46,18 @@ defmodule LearningPathWeb.DebateController do
     end
   end
 
-  defp message(step, :gemini) do
+  defp message(step, :ai) do
     if step.debate["verdict"] == "agree",
-      do: "#{LLM.name()} thinks you can start #{name(step)} now.",
-      else: "#{LLM.name()} thinks #{name(step)} should wait. Read why below."
+      do: "The AI thinks you can start #{name(step)} now.",
+      else: "The AI thinks #{name(step)} should wait. Read why below."
   end
 
   defp message(_step, {:fallback, :no_api_key}),
-    do: "#{LLM.name()} is not set up here, so this answer comes from the skill graph."
+    do: "The AI is not set up here, so this answer comes from the skill graph."
 
   defp message(_step, {:fallback, _reason}),
     do:
-      "#{LLM.name()} could not answer just now, so this one comes from the skill graph. You can ask again."
+      "The AI could not answer just now, so this one comes from the skill graph. You can ask again."
 
   defp name(step), do: Skills.name(step.skill_id) || "this step"
 end

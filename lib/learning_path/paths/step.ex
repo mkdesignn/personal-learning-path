@@ -11,7 +11,7 @@ defmodule LearningPath.Paths.Step do
   * `completed_at` is when the step was marked as done, or nil.
   * `study_plan` is the step's study plan, if one was asked for (see
     `LearningPath.StudyPlans`), and `study_plan_source` says who wrote it:
-    `"gemini"` or `"fallback"`.
+    `"ai"` or `"fallback"`.
   * `debate` is the last time the developer argued to do a locked step early,
     and what the agent said back (see `LearningPath.Debates`).
   * `sessions_done` counts the daily sessions spent on the step (see

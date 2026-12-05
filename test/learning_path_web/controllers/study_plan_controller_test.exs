@@ -58,7 +58,10 @@ defmodule LearningPathWeb.StudyPlanControllerTest do
     assert Phoenix.Flash.get(conn.assigns.flash, :info) == "Study plan for Node.js ready."
 
     plan = open_plan(conn, profile, node)
-    assert plan |> LazyHTML.attribute("data-source") == ["gemini"]
+    assert plan |> LazyHTML.attribute("data-source") == ["ai"]
+    # The page says "AI", never the provider, so another provider needs no copy changes.
+    assert plan |> LazyHTML.text() =~ "written by AI"
+    refute plan |> LazyHTML.text() =~ "Gemini"
 
     assert plan |> LazyHTML.query("[data-plan-summary]") |> LazyHTML.text() =~
              "runs the JavaScript"
@@ -85,7 +88,7 @@ defmodule LearningPathWeb.StudyPlanControllerTest do
     conn = ask(conn, profile, node)
 
     assert Phoenix.Flash.get(conn.assigns.flash, :info) ==
-             "Gemini took too long, so this plan was built from the skill graph. You can ask again."
+             "The AI took too long, so this plan was built from the skill graph. You can ask again."
 
     plan = open_plan(conn, profile, node)
     assert plan |> LazyHTML.attribute("data-source") == ["fallback"]

@@ -68,7 +68,7 @@ defmodule LearningPathWeb.DebateControllerTest do
     assert redirected_to(conn) == ~p"/profiles/#{p}/path?debate=#{e.position}"
 
     assert Phoenix.Flash.get(conn.assigns.flash, :info) ==
-             "Gemini thinks Express.js should wait. Read why below."
+             "The AI thinks Express.js should wait. Read why below."
 
     debate = debate_on_page(conn, p, e)
     assert debate |> LazyHTML.query("[data-verdict=disagree]") |> Enum.count() == 1
@@ -96,7 +96,7 @@ defmodule LearningPathWeb.DebateControllerTest do
     conn = argue(conn, p, e, "I use Node at work")
 
     assert Phoenix.Flash.get(conn.assigns.flash, :info) ==
-             "Gemini thinks you can start Express.js now."
+             "The AI thinks you can start Express.js now."
 
     assert debate_on_page(conn, p, e)
            |> LazyHTML.query("#open-early-#{e.position}")

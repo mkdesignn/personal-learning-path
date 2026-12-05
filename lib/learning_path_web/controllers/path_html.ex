@@ -186,8 +186,7 @@ defmodule LearningPathWeb.PathHTML do
     assigns =
       assign(assigns,
         plan: assigns.step.study_plan,
-        gemini?: assigns.step.study_plan_source == "gemini",
-        llm: LearningPath.LLM.name()
+        ai?: assigns.step.study_plan_source == "ai"
       )
 
     ~H"""
@@ -200,7 +199,7 @@ defmodule LearningPathWeb.PathHTML do
       <summary class="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
         <.icon name="hero-book-open-micro" class="size-4 text-primary" /> Study plan
         <span class="font-normal text-base-content/60">
-          {if @gemini?, do: "written by #{@llm}", else: "from the skill graph"}
+          {if @ai?, do: "written by AI", else: "from the skill graph"}
         </span>
         <.icon
           name="hero-chevron-down-micro"
@@ -210,16 +209,16 @@ defmodule LearningPathWeb.PathHTML do
       <div class="space-y-4 border-t border-base-300 px-4 pt-3 pb-4 text-sm">
         <.plan_body plan={@plan} />
         <div
-          :if={!@gemini?}
+          :if={!@ai?}
           class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-base-200 px-3 py-2"
         >
           <p class="text-base-content/70">
-            {@llm} could not write this one, so it was built from the skill graph.
+            The AI could not write this one, so it was built from the skill graph.
           </p>
           <.plan_button
             profile={@profile}
             step={@step}
-            label={"Ask #{@llm} again"}
+            label="Ask the AI again"
             class="btn btn-ghost btn-xs text-primary"
           />
         </div>
@@ -325,8 +324,7 @@ defmodule LearningPathWeb.PathHTML do
     assigns =
       assign(assigns,
         debate: assigns.step.debate,
-        skill: Skills.name(assigns.step.skill_id),
-        llm: LearningPath.LLM.name()
+        skill: Skills.name(assigns.step.skill_id)
       )
 
     ~H"""
@@ -344,11 +342,9 @@ defmodule LearningPathWeb.PathHTML do
             <p class="flex items-center gap-1.5 font-semibold">
               <%= case verdict(@debate) do %>
                 <% "agree" -> %>
-                  <.icon name="hero-hand-thumb-up-micro" class="size-4 text-success" />
-                  {@llm} agrees
+                  <.icon name="hero-hand-thumb-up-micro" class="size-4 text-success" /> The AI agrees
                 <% "disagree" -> %>
-                  <.icon name="hero-hand-raised-micro" class="size-4 text-warning" />
-                  {@llm} says wait
+                  <.icon name="hero-hand-raised-micro" class="size-4 text-warning" /> The AI says wait
                 <% "graph" -> %>
                   <.icon name="hero-share-micro" class="size-4 text-base-content/60" />
                   From the skill graph
@@ -406,11 +402,11 @@ defmodule LearningPathWeb.PathHTML do
           action={~p"/profiles/#{@profile}/path/steps/#{@step.id}/debate"}
           id={"debate-step-#{@step.position}"}
           data-keep-scroll
-          data-busy={"#{@llm} is thinking..."}
+          data-busy="The AI is thinking..."
           class="mt-2 space-y-2"
         >
           <label for={"reason-#{@step.position}"} class="block text-sm">
-            Why start {@skill} before {@waits_for}? {@llm} will tell you what it thinks.
+            Why start {@skill} before {@waits_for}? The AI will tell you what it thinks.
           </label>
           <textarea
             id={"reason-#{@step.position}"}

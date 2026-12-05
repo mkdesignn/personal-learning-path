@@ -47,12 +47,12 @@ defmodule LearningPath.DebatesTest do
   test "saves Gemini's answer with your reason", %{profile: p, path: path, express: express} do
     gemini_answers(@agree)
 
-    assert {:ok, step, :gemini} = Debates.argue(p, path, express.id, "  I use Node at work  ")
+    assert {:ok, step, :ai} = Debates.argue(p, path, express.id, "  I use Node at work  ")
     assert step.debate["verdict"] == "agree"
     assert step.debate["reply"] == @agree["reply"]
     assert step.debate["points"] == @agree["points"]
     assert step.debate["reason"] == "I use Node at work"
-    assert step.debate["source"] == "gemini"
+    assert step.debate["source"] == "ai"
   end
 
   test "tells Gemini what the step waits for and why you want it now", %{
@@ -61,7 +61,7 @@ defmodule LearningPath.DebatesTest do
     express: express
   } do
     gemini_answers(@agree)
-    {:ok, _, :gemini} = Debates.argue(p, path, express.id, "I use Node at work")
+    {:ok, _, :ai} = Debates.argue(p, path, express.id, "I use Node at work")
 
     assert_receive {:body, body}
 

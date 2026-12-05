@@ -55,8 +55,4 @@ defmodule LearningPath.LLMTest do
   test "provider errors come back as they are" do
     assert ask(mode: :busy) == {:error, {:http_status, 503}}
   end
-
-  test "the name of the provider that is set up" do
-    assert LLM.name() == "Gemini"
-  end
 end

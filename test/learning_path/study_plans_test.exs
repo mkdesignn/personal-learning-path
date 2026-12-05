@@ -48,9 +48,9 @@ defmodule LearningPath.StudyPlansTest do
   test "saves Gemini's plan when the answer is good", %{profile: profile, path: path, node: node} do
     gemini_answers(@good)
 
-    assert {:ok, step, :gemini} = StudyPlans.create_plan(profile, path, node.id)
+    assert {:ok, step, :ai} = StudyPlans.create_plan(profile, path, node.id)
     assert step.study_plan == @good
-    assert step.study_plan_source == "gemini"
+    assert step.study_plan_source == "ai"
   end
 
   test "sends what the developer knows and what comes next", %{profile: p, path: path, node: node} do
@@ -69,7 +69,7 @@ defmodule LearningPath.StudyPlansTest do
       })
     end)
 
-    {:ok, _step, :gemini} = StudyPlans.create_plan(p, path, node.id)
+    {:ok, _step, :ai} = StudyPlans.create_plan(p, path, node.id)
 
     assert_receive {:request, path_called, ["test-key"], body}
     assert path_called == "/v1beta/models/test-model:generateContent"
@@ -193,7 +193,7 @@ defmodule LearningPath.StudyPlansTest do
       end
     end)
 
-    assert {:ok, _step, :gemini} = StudyPlans.create_plan(p, path, node.id)
+    assert {:ok, _step, :ai} = StudyPlans.create_plan(p, path, node.id)
     assert Agent.get(calls, & &1) == 2
   end
 
@@ -204,7 +204,7 @@ defmodule LearningPath.StudyPlansTest do
   } do
     {:ok, _, {:fallback, :no_api_key}} = StudyPlans.create_plan(p, path, node.id, api_key: nil)
     gemini_answers(@good)
-    assert {:ok, step, :gemini} = StudyPlans.create_plan(p, path, node.id)
+    assert {:ok, step, :ai} = StudyPlans.create_plan(p, path, node.id)
     assert step.study_plan == @good
   end
 
@@ -238,7 +238,7 @@ defmodule LearningPath.StudyPlansTest do
         })
       end)
 
-      {:ok, _, :gemini} = StudyPlans.create_plan(profile, path, step.id)
+      {:ok, _, :ai} = StudyPlans.create_plan(profile, path, step.id)
       assert_receive {:body, body}
       get_in(Jason.decode!(body), ["contents", Access.at(0), "parts", Access.at(0), "text"])
     end

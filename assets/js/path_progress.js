@@ -10,7 +10,7 @@
 // the path page glides to the step to work on next, or to the study plan that
 // was just written.
 //
-// Asking Gemini for a plan can take a few seconds, so those buttons show a
+// Asking the AI for a plan can take a few seconds, so those buttons show a
 // spinner and can't be pressed twice.
 
 const KEY = "learning-path:scroll"

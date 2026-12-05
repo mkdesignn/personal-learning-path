@@ -42,7 +42,7 @@ defmodule LearningPath.LLM do
             ) ::
               {:ok, map()} | {:error, reason()}
 
-  @doc "The provider's name as shown to people, like \"Gemini\"."
+  @doc "The provider's name for the server log, like \"Gemini\". Pages only say \"AI\"."
   @callback name() :: String.t()
 
   @doc """
@@ -63,13 +63,6 @@ defmodule LearningPath.LLM do
         {:error, :no_api_key}
     end
     |> log_failure(provider)
-  end
-
-  @doc "The name of the provider that is set up, for the pages."
-  @spec name() :: String.t()
-  def name do
-    {provider, _timeout, _config} = settings([])
-    provider.name()
   end
 
   defp settings(opts) do

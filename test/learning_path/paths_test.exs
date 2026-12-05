@@ -348,7 +348,7 @@ defmodule LearningPath.PathsTest do
       plan = %{"summary" => "s", "focus" => ["a", "b"], "project" => "p", "done_when" => "d"}
 
       node
-      |> Ecto.Changeset.change(study_plan: plan, study_plan_source: "gemini")
+      |> Ecto.Changeset.change(study_plan: plan, study_plan_source: "ai")
       |> Repo.update!()
 
       {:ok, profile} = Profiles.add_goal_skill(profile, id("TypeScript"))

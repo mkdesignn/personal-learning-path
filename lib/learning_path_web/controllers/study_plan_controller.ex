@@ -6,7 +6,6 @@ defmodule LearningPathWeb.StudyPlanController do
   """
   use LearningPathWeb, :controller
 
-  alias LearningPath.LLM
   alias LearningPath.Paths
   alias LearningPath.Profiles
   alias LearningPath.Skills
@@ -29,18 +28,17 @@ defmodule LearningPathWeb.StudyPlanController do
     end
   end
 
-  defp message(step, :gemini), do: "Study plan for #{name(step)} ready."
+  defp message(step, :ai), do: "Study plan for #{name(step)} ready."
 
   defp message(_step, {:fallback, :no_api_key}),
-    do: "#{LLM.name()} is not set up here, so this plan was built from the skill graph."
+    do: "The AI is not set up here, so this plan was built from the skill graph."
 
   defp message(_step, {:fallback, :timeout}),
-    do:
-      "#{LLM.name()} took too long, so this plan was built from the skill graph. You can ask again."
+    do: "The AI took too long, so this plan was built from the skill graph. You can ask again."
 
   defp message(_step, {:fallback, _reason}),
     do:
-      "#{LLM.name()} could not write a plan just now, so this one was built from the skill graph. You can ask again."
+      "The AI could not write a plan just now, so this one was built from the skill graph. You can ask again."
 
   defp name(step), do: Skills.name(step.skill_id) || "this step"
 end
