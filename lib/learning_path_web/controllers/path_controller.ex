@@ -31,7 +31,7 @@ defmodule LearningPathWeb.PathController do
     end
   end
 
-  @doc "Sets the pace: how many hours a week you plan to spend."
+  @doc "Sets the pace: a short session each workday, or hours a week."
   def update(conn, %{"profile_id" => profile_id} = params) do
     profile = Profiles.get_profile!(profile_id)
     path = Paths.get_path_for_profile!(profile)
@@ -43,13 +43,13 @@ defmodule LearningPathWeb.PathController do
         conn
         |> put_flash(
           :info,
-          "At #{path.hours_per_week} hours a week, you finish around #{PathHTML.day_text(finish_on)}."
+          "#{pace_text(path)}, you finish around #{PathHTML.day_text(finish_on)}."
         )
         |> redirect(to: ~p"/profiles/#{profile}/path?pace=1")
 
       {:error, _changeset} ->
         conn
-        |> put_flash(:error, "Pick 5, 10 or 20 hours a week.")
+        |> put_flash(:error, "Pick 20 minutes a day, or 5, 10 or 20 hours a week.")
         |> redirect(to: ~p"/profiles/#{profile}/path?pace=1")
     end
   end
@@ -85,10 +85,14 @@ defmodule LearningPathWeb.PathController do
           animate?: Enum.all?(["step", "plan", "pace", "debate"], &is_nil(conn.params[&1])),
           changed_position: conn.params["step"],
           # Coming back from asking for a study plan: show it open.
+          today: Paths.today(path, Date.utc_today()),
           open_plan: conn.params["plan"],
           # Coming back from arguing about a step: show its form open.
           open_debate: conn.params["debate"]
         )
     end
   end
+
+  defp pace_text(%{minutes_a_day: nil, hours_per_week: hours}), do: "At #{hours} hours a week"
+  defp pace_text(%{minutes_a_day: minutes}), do: "At #{minutes} minutes each workday"
 end

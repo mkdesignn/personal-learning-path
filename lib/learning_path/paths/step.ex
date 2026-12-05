@@ -14,6 +14,8 @@ defmodule LearningPath.Paths.Step do
     `"gemini"` or `"fallback"`.
   * `debate` is the last time the developer argued to do a locked step early,
     and what the agent said back (see `LearningPath.Debates`).
+  * `sessions_done` counts the daily sessions spent on the step (see
+    `LearningPath.Paths.Daily`).
   * `opened_early_at` is set when the developer opened the step before the
     step it builds on was done.
   """
@@ -35,6 +37,7 @@ defmodule LearningPath.Paths.Step do
     field :study_plan_source, :string
     field :debate, :map
     field :opened_early_at, :utc_datetime
+    field :sessions_done, :integer, default: 0
 
     belongs_to :path, Path
   end

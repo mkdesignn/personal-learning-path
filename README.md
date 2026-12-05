@@ -2,6 +2,10 @@
 
 You enter your current skills and a goal. The service shows which skills you're missing, gives you a step-by-step path to learn them, and tracks your progress.
 
+Short on time? Pick the "20 min a day" pace: the path page then shows one
+session for today, taken from the step's study plan. A missed day adds no
+work: the next session is just the next one, and the finish date moves.
+
 **Stack:** Elixir (Phoenix, Ecto, SQLite).
 
 ## Layout

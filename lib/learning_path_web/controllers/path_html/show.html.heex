@@ -44,14 +44,25 @@
               id="pace-form"
               data-keep-scroll
               class="inline-flex rounded-field border border-base-300 p-0.5"
-              aria-label="Hours a week"
+              aria-label="Pace"
             >
+              <button
+                name="hours_per_week"
+                value="daily"
+                id="pace-daily"
+                aria-pressed={to_string(@path.minutes_a_day != nil)}
+                class={[segment_class(), "font-medium tabular-nums"]}
+              >
+                {Daily.minutes()} min a day
+              </button>
               <button
                 :for={hours <- @paces}
                 name="hours_per_week"
                 value={hours}
                 id={"pace-#{hours}"}
-                aria-pressed={to_string(hours == @path.hours_per_week)}
+                aria-pressed={
+                  to_string(is_nil(@path.minutes_a_day) and hours == @path.hours_per_week)
+                }
                 class={[segment_class(), "font-medium tabular-nums"]}
               >
                 {hours} h a week
@@ -65,6 +76,7 @@
               )}.
             </p>
           </div>
+          <.today :if={@today} profile={@profile} today={@today} finish_on={@finish_on} />
         <% else %>
           <div
             id="path-complete"

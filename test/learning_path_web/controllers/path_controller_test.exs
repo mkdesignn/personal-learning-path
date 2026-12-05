@@ -173,7 +173,7 @@ defmodule LearningPathWeb.PathControllerTest do
       {:ok, _path} = Paths.create_path(profile)
 
       conn = put(conn, ~p"/profiles/#{profile}/path", hours_per_week: "1000")
-      assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "Pick 5, 10 or 20"
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "5, 10 or 20 hours a week"
       assert Paths.get_path_for_profile(profile).hours_per_week == 10
     end
 

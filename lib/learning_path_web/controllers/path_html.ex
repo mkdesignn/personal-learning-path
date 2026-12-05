@@ -7,7 +7,7 @@ defmodule LearningPathWeb.PathHTML do
   import LearningPathWeb.LineComponents
 
   alias LearningPath.Paths
-  alias LearningPath.Paths.Estimate
+  alias LearningPath.Paths.{Daily, Estimate}
   alias LearningPath.Skills
 
   embed_templates "path_html/*"
@@ -226,6 +226,80 @@ defmodule LearningPathWeb.PathHTML do
       </div>
     </details>
     """
+  end
+
+  @doc """
+  Today's session at the daily pace: the step and the topic to work on, a
+  button to count it, and a word about missed days. Missing a day adds no
+  work, so the note only says how far the finish date moved.
+  """
+  attr :profile, :map, required: true
+  attr :today, :map, required: true
+  attr :finish_on, Date, required: true
+
+  def today(assigns) do
+    assigns =
+      assign(assigns,
+        skill: Skills.name(assigns.today.step.skill_id),
+        minutes: Daily.minutes(),
+        next_day: next_day_text(Date.utc_today())
+      )
+
+    ~H"""
+    <section
+      id="today"
+      class="mt-5 rounded-box border border-primary/40 bg-primary/5 px-5 py-4"
+      data-done-today={to_string(@today.done_today?)}
+    >
+      <p :if={@today.missed > 0} id="missed-days" class="mb-3 text-sm text-base-content/80">
+        <span class="font-semibold">Welcome back.</span>
+        You missed {count(@today.missed, "workday", "workdays")}. There is nothing to catch up on: just do the next session.
+        Your finish date moved from {day_text(@today.finish_was)} to {day_text(@finish_on)}.
+      </p>
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 class="flex items-center gap-2 text-lg font-bold">
+            <.icon name="hero-clock" class="size-5 text-primary" />
+            {if @today.done_today?,
+              do: "Today's #{@minutes} minutes are done",
+              else: "Today's #{@minutes} minutes"}
+          </h2>
+          <p class="mt-1 text-base-content/80">
+            <%= if @today.done_today? do %>
+              Next session {@next_day}: {@skill}, session {@today.session} of {@today.sessions}.
+            <% else %>
+              <span class="font-semibold">{@skill}</span>, session {@today.session} of {@today.sessions}.
+            <% end %>
+          </p>
+          <p :if={@today.topic} id="today-topic" class="mt-1 text-sm text-base-content/70">
+            Focus: {@today.topic}
+          </p>
+          <p :if={!@today.topic} class="mt-1 text-sm text-base-content/70">
+            Get a study plan for {@skill} to see what each session covers.
+          </p>
+        </div>
+        <.form
+          for={%{}}
+          action={~p"/profiles/#{@profile}/path/session"}
+          id="log-session"
+          data-keep-scroll
+        >
+          <button class={[
+            "btn btn-sm",
+            if(@today.done_today?, do: "btn-ghost text-primary", else: "btn-primary")
+          ]}>
+            <.icon name="hero-check-micro" class="size-4" />
+            {if @today.done_today?, do: "Do one more", else: "Done for today"}
+          </button>
+        </.form>
+      </div>
+    </section>
+    """
+  end
+
+  defp next_day_text(today) do
+    next = Daily.next_workday(today)
+    if Date.diff(next, today) == 1, do: "tomorrow", else: "on #{day_text(next)}"
   end
 
   @doc "The name of the step a step waits for, or nil at the top of the line."

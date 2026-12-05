@@ -9,7 +9,7 @@ defmodule LearningPath.Paths do
   import Ecto.Query
 
   alias Ecto.Multi
-  alias LearningPath.Paths.{Estimate, Path, Step}
+  alias LearningPath.Paths.{Daily, Estimate, Path, Step}
   alias LearningPath.Profiles
   alias LearningPath.Profiles.Profile
   alias LearningPath.Repo
@@ -102,7 +102,14 @@ defmodule LearningPath.Paths do
 
   ## Changes
 
-  @carried_fields [:completed_at, :study_plan, :study_plan_source, :debate, :opened_early_at]
+  @carried_fields [
+    :completed_at,
+    :study_plan,
+    :study_plan_source,
+    :debate,
+    :opened_early_at,
+    :sessions_done
+  ]
 
   @doc """
   Rebuilds a profile's path after the profile changed, keeping the progress.
@@ -152,7 +159,11 @@ defmodule LearningPath.Paths do
     Enum.map(new_steps, fn step ->
       old_step = old[step.skill_id]
       carried = Map.new(@carried_fields, &{&1, old_step && Map.get(old_step, &1)})
-      step |> Map.merge(carried) |> Map.put(:path_id, path.id)
+
+      step
+      |> Map.merge(carried)
+      |> Map.update!(:sessions_done, &(&1 || 0))
+      |> Map.put(:path_id, path.id)
     end)
   end
 
@@ -194,8 +205,9 @@ defmodule LearningPath.Paths do
   ## Progress
 
   @doc """
-  Where a path stands: steps and hours done, the percent done by hours, and the
-  next step to work on (nil when every step is done).
+  Where a path stands: steps and hours done (with the time of daily sessions on
+  steps not done yet), the percent done by hours, and the next step to work on
+  (nil when every step is done).
   """
   @spec progress(Path.t()) :: %{
           done_steps: non_neg_integer(),
@@ -206,9 +218,10 @@ defmodule LearningPath.Paths do
           next_step: Step.t() | nil
         }
   def progress(%Path{steps: steps}) do
-    done = Enum.filter(steps, &done?/1)
+    {done, left} = Enum.split_with(steps, &done?/1)
     total_hours = sum_hours(steps)
-    done_hours = sum_hours(done)
+    # Daily sessions on steps not done yet count too, in whole hours.
+    done_hours = sum_hours(done) + Daily.hours(Enum.sum_by(left, & &1.sessions_done))
 
     %{
       done_steps: length(done),
@@ -224,33 +237,151 @@ defmodule LearningPath.Paths do
 
   @doc """
   When the path will be done at its pace: the hours left, the weeks they take,
-  and the day you finish if you start `today`.
+  and the day you finish if you start `today`. At the daily pace that is one
+  session each workday, from today unless today's session is done.
   """
   @spec schedule(Path.t(), Date.t()) :: %{
           hours_left: non_neg_integer(),
           weeks: non_neg_integer(),
           finish_on: Date.t()
         }
-  def schedule(%Path{hours_per_week: pace} = path, %Date{} = today) do
+  def schedule(%Path{} = path, %Date{} = today) do
     %{done_hours: done, total_hours: total} = progress(path)
     left = total - done
 
-    %{
-      hours_left: left,
-      weeks: Estimate.weeks(left, pace),
-      finish_on: Estimate.finish_date(left, pace, today)
-    }
+    case path.minutes_a_day do
+      nil ->
+        %{
+          hours_left: left,
+          weeks: Estimate.weeks(left, path.hours_per_week),
+          finish_on: Estimate.finish_date(left, path.hours_per_week, today)
+        }
+
+      _minutes ->
+        sessions = sessions_left(path)
+
+        %{
+          hours_left: left,
+          weeks: Daily.weeks(sessions),
+          finish_on: Daily.finish_date(sessions, today, path.last_session_on == today)
+        }
+    end
   end
 
-  @doc "Sets how many hours a week you plan to spend, one of `Estimate.paces/0`."
+  @doc """
+  Sets the pace: `"daily"` for one #{Daily.minutes()} minute session each
+  workday, or hours a week, one of `Estimate.paces/0`.
+  """
   @spec set_pace(Path.t(), term()) :: {:ok, Path.t()} | {:error, Ecto.Changeset.t()}
+  def set_pace(%Path{} = path, "daily") do
+    path |> Ecto.Changeset.change(minutes_a_day: Daily.minutes()) |> Repo.update()
+  end
+
   def set_pace(%Path{} = path, hours_per_week) do
     path
     |> Ecto.Changeset.cast(%{hours_per_week: hours_per_week}, [:hours_per_week])
     |> Ecto.Changeset.validate_required([:hours_per_week])
     |> Ecto.Changeset.validate_inclusion(:hours_per_week, Estimate.paces())
+    |> Ecto.Changeset.put_change(:minutes_a_day, nil)
     |> Repo.update()
   end
+
+  @doc """
+  Today's session at the daily pace, or nil at a weekly pace or when the path
+  is done:
+
+    * `step`, the next step, with `session` (from 1) of its `sessions`
+    * `topic`, the focus point of the step's study plan this session is on,
+      when it has a plan
+    * `done_today?`, whether today's session is done
+    * `missed`, workdays missed since the last session, and `finish_was`, the
+      finish date before those days were missed (nil when none were)
+  """
+  @spec today(Path.t(), Date.t()) :: map() | nil
+  def today(%Path{minutes_a_day: nil}, _today), do: nil
+
+  def today(%Path{} = path, %Date{} = today) do
+    case progress(path).next_step do
+      nil ->
+        nil
+
+      step ->
+        sessions = Daily.sessions(step.hours)
+        done_today? = path.last_session_on == today
+
+        missed =
+          if path.last_session_on && not done_today?,
+            do: Daily.missed_workdays(path.last_session_on, today),
+            else: 0
+
+        %{
+          step: step,
+          session: min(step.sessions_done + 1, sessions),
+          sessions: sessions,
+          topic: topic(step, sessions),
+          done_today?: done_today?,
+          missed: missed,
+          finish_was:
+            if(missed > 0,
+              do:
+                Daily.finish_date(
+                  sessions_left(path),
+                  Daily.next_workday(path.last_session_on),
+                  false
+                )
+            )
+        }
+    end
+  end
+
+  @doc """
+  Counts a daily session on the next step, done `today`. The step is marked
+  done after its last session. Returns `:step_done` or `:session_done`.
+  """
+  @spec log_session(Path.t(), Date.t()) ::
+          {:ok, Path.t(), :step_done | :session_done} | {:error, :path_done}
+  def log_session(%Path{} = path, %Date{} = today) do
+    case progress(path).next_step do
+      nil ->
+        {:error, :path_done}
+
+      step ->
+        sessions = Daily.sessions(step.hours)
+        done = min(step.sessions_done + 1, sessions)
+        step_done? = done >= sessions
+
+        Multi.new()
+        |> Multi.update(
+          :step,
+          Ecto.Changeset.change(step,
+            sessions_done: done,
+            completed_at: if(step_done?, do: DateTime.utc_now(:second))
+          )
+        )
+        |> Multi.update(:path, Ecto.Changeset.change(path, last_session_on: today))
+        |> Repo.transaction()
+        |> case do
+          {:ok, %{path: path}} ->
+            {:ok, Repo.preload(path, :steps, force: true),
+             if(step_done?, do: :step_done, else: :session_done)}
+        end
+    end
+  end
+
+  # Sessions still to do, at least one for every step not done.
+  defp sessions_left(%Path{steps: steps}) do
+    steps
+    |> Enum.reject(&done?/1)
+    |> Enum.map(&max(Daily.sessions(&1.hours) - &1.sessions_done, 1))
+    |> Enum.sum()
+  end
+
+  # The plan's focus points, spread evenly over the step's sessions.
+  defp topic(%Step{study_plan: %{"focus" => [_ | _] = focus}} = step, sessions) do
+    Enum.at(focus, min(div(step.sessions_done * length(focus), sessions), length(focus) - 1))
+  end
+
+  defp topic(_step, _sessions), do: nil
 
   @doc """
   Days from building the path to ticking its last step, counting the first

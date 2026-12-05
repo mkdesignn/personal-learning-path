@@ -18,10 +18,8 @@
 - **Looking back:** replaced by D3 on day 1. The organizers said the five core capabilities must be in one stack, so this split doesn't fit the rules.
 ### D2. Server-rendered HTML pages without LiveView
 - **When:** day 1. **Area:** interface. **Commits:** `cf70aab`
-- **Context:** the five capabilities have to be shown in a 3-minute screen recording. **Options considered:** JSON API with curl; CLI; Phoenix LiveView; plain Phoenix controllers with HEEx templates.
-- **Choice:** plain Phoenix controllers and HEEx templates, SQLite for storage.
-- **Why:** pages are easier to follow in a video than curl output. I chose not to use LiveView to keep the request flow simple and close to what I know. SQLite means no database server to install. Trade-off: no live updates without a page reload.
-- **Agent's role:** I couldn't decide on the interface, so the agent proposed this one and I accepted.
+- **Context:** the five capabilities have to be shown in a 3-minute screen recording. **Options considered:** JSON API with curl; CLI; Phoenix LiveView; plain Phoenix controllers with HEEx templates. **Choice:** plain Phoenix controllers and HEEx templates, SQLite for storage.
+- **Why:** pages are easier to follow in a video than curl output. I chose not to use LiveView to keep the request flow simple and close to what I know. SQLite means no database server to install. Trade-off: no live updates without a page reload. **Agent's role:** I couldn't decide on the interface, so the agent proposed this one and I accepted.
 - **Looking back:**
 ### D3. Core in Elixir only, Rust only for extensions
 - **When:** day 1. **Area:** architecture. **Commits:** `206c33f`
@@ -32,10 +30,8 @@
 - **Looking back:**
 ### D4. Keep the skill graph in memory, not in the database
 - **When:** day 1. **Area:** data. **Commits:** `f061537`
-- **Context:** every gap analysis reads the 100-skill graph from the starter kit. The graph never changes while the app runs. **Options considered:** seed it into a database table and query it; load it into a GenServer or Agent; load it once at boot into `:persistent_term`.
-- **Choice:** load and validate `priv/data/skills.json` at boot and store it in `:persistent_term`. Profiles will store skill ids that point into it.
-- **Why:** reads are free and need no process, so there's no bottleneck and nothing to crash. Validation at boot (no duplicate ids, no missing parents, no cycles) means a broken file stops the app at start instead of giving wrong paths later. Trade-off: changing the graph needs a restart, and the database can't join on skill names.
-- **Agent's role:** the agent proposed the three options and wrote the loader and its tests. I accepted the in-memory choice.
+- **Context:** every gap analysis reads the 100-skill graph from the starter kit. The graph never changes while the app runs. **Options considered:** seed it into a database table and query it; load it into a GenServer or Agent; load it once at boot into `:persistent_term`. **Choice:** load and validate `priv/data/skills.json` at boot and store it in `:persistent_term`. Profiles will store skill ids that point into it.
+- **Why:** reads are free and need no process, so there's no bottleneck and nothing to crash. Validation at boot (no duplicate ids, no missing parents, no cycles) means a broken file stops the app at start instead of giving wrong paths later. Trade-off: changing the graph needs a restart, and the database can't join on skill names. **Agent's role:** the agent proposed the three options and wrote the loader and its tests. I accepted the in-memory choice.
 - **Looking back:**
 ### D5. Gap analysis rules: parents first, known parents implied, hints from what you know
 - **When:** day 1. **Area:** domain logic. **Commits:** `41ab93d`
@@ -46,10 +42,8 @@
 - **Looking back:** on day 1 the gaps page showed "Node.js: similar to Vue.js". A parent you ticked now beats a sibling (D12).
 ### D6. Project CLAUDE.md as the agent's rulebook, sessions run from the repo
 - **When:** day 1. **Area:** agent setup. **Commits:** `7708b2b`
-- **Context:** the rules (Elixir-only core, work log trailers, no secrets) kept coming up in conversation, and the first session was started from another project folder, so its log mixes in unrelated context. **Options considered:** repeat the rules in each prompt; rely on the Phoenix-generated `AGENTS.md` alone; add a project `CLAUDE.md` that imports `AGENTS.md` and adds the hackathon rules.
-- **Choice:** a project `CLAUDE.md` that imports `AGENTS.md`. From day 2 every session starts inside this repo so its logs hold only this project. The day 1 log gets exported with unrelated context and personal details removed.
-- **Why:** rules in a file apply to every session and can be reviewed in git. Trade-off: the file has to be kept in sync when a decision changes a rule.
-- **Agent's role:** the agent noticed the first session's log was stored under another project and proposed the file. I asked for it to be added.
+- **Context:** the rules (Elixir-only core, work log trailers, no secrets) kept coming up in conversation, and the first session was started from another project folder, so its log mixes in unrelated context. **Options considered:** repeat the rules in each prompt; rely on the Phoenix-generated `AGENTS.md` alone; add a project `CLAUDE.md` that imports `AGENTS.md` and adds the hackathon rules. **Choice:** a project `CLAUDE.md` that imports `AGENTS.md`. From day 2 every session starts inside this repo so its logs hold only this project. The day 1 log gets exported with unrelated context and personal details removed.
+- **Why:** rules in a file apply to every session and can be reviewed in git. Trade-off: the file has to be kept in sync when a decision changes a rule. **Agent's role:** the agent noticed the first session's log was stored under another project and proposed the file. I asked for it to be added.
 - **Looking back:**
 ### D7. A profile stores skill ids as lists, checked against the graph
 - **When:** day 1. **Area:** data. **Commits:** `3e5939e`
@@ -74,10 +68,8 @@
 - **Looking back:**
 ### D10. A goal skill can't be a skill you already know
 - **When:** day 1. **Area:** domain logic. **Commits:** `8c5abd4`
-- **Context:** the form let you tick the same skill as known and as a goal, which makes no sense and would give an empty step. **Options considered:** allow it and let gap analysis mark it as covered; hide known skills in the goal list only; hide them and also refuse it on the server.
-- **Choice:** hide them and refuse it on the server. Ticking a known skill hides and unticks it in the goal list. The changeset refuses a goal that is also in the known list, so the rule holds without JavaScript. Only skills you ticked count. A parent you know through a child (SQL through MySQL) can still be picked, and gap analysis shows it as covered.
-- **Why:** the screen stops the mistake early, and the server is the one place the rule can't be skipped. Hiding implied parents too would surprise people, since they never ticked SQL.
-- **Agent's role:** I spotted the problem while using the form. The agent wrote the rule, the script and the tests, and checked it in a real browser.
+- **Context:** the form let you tick the same skill as known and as a goal, which makes no sense and would give an empty step. **Options considered:** allow it and let gap analysis mark it as covered; hide known skills in the goal list only; hide them and also refuse it on the server. **Choice:** hide them and refuse it on the server. Ticking a known skill hides and unticks it in the goal list. The changeset refuses a goal that is also in the known list, so the rule holds without JavaScript. Only skills you ticked count. A parent you know through a child (SQL through MySQL) can still be picked, and gap analysis shows it as covered.
+- **Why:** the screen stops the mistake early, and the server is the one place the rule can't be skipped. Hiding implied parents too would surprise people, since they never ticked SQL. **Agent's role:** I spotted the problem while using the form. The agent wrote the rule, the script and the tests, and checked it in a real browser.
 - **Looking back:**
 ### D11. A transit map look, and notifications that close on their own
 - **When:** day 1. **Area:** interface. **Commits:** `2a64f20`
@@ -195,5 +187,12 @@
 - **Choice:** a locked step has "Want to do this first?": you say why, and Gemini answers with a verdict (agree or wait), a reply and up to three points, saved on the step. It is told to keep the order unless your reason shows you know what the earlier step teaches. Only after an answer can you open the step early (`opened_early_at`); it can then be done before the step above it. Without AI, the reply comes from the graph and never agrees. Answer checks moved to `LLM.Answer` for both features.
 - **Why:** the path stays rule-based and the final call stays yours, so Gemini can't break the order, only argue about it. The first prompt agreed even with "Node.js looks boring", so it was made to push back on reasons like that.
 - **Agent's role:** the agent designed the flow, wrote the module, routes, page and 18 tests, and tried weak and strong reasons against real Gemini, which led to the stricter prompt.
+- **Looking back:**
+### D28. A daily pace: 20 minutes each workday, kind to missed days
+- **When:** day 2. **Area:** domain logic, interface. **Commits:** 
+- **Context:** I asked for the brief's idea of a path that fits into the 20 minutes before standup and still works after a missed day. Paces were 5, 10 or 20 hours a week, and a step (25 hours for Node.js) was the smallest unit. **Options considered:** a smaller weekly pace; daily sessions with streaks and catch-up; daily sessions where a missed day only moves the finish date.
+- **Choice:** a "20 min a day" pace. The path page shows "Today's 20 minutes": the next step, session 4 of 75, and the focus point of its study plan for that session. "Done for today" counts it on the step (`sessions_done`), and the last session marks the step done. Sessions are on workdays, so the finish date skips weekends. After a gap the page says how many workdays were missed and how far the finish date moved, and the next session is just the next one. The maths is in `Paths.Daily`.
+- **Why:** 20 minutes only works if the app says what to do in them, so the session comes from the plan you already have, with or without Gemini. Streaks and catch-up punish the missed day the brief asks about, so there are none. Session time counts in the progress bar, so it moves every day.
+- **Agent's role:** the agent designed the sessions, wrote the date maths, pages and 13 tests, and checked missed days on the running app. A second session found that rebuilding a path gave new steps no `sessions_done`, which broke 7 tests, and fixed it.
 - **Looking back:**
 ## Anything else
