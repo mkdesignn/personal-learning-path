@@ -1,0 +1,3 @@
+- [Hackathon schedule](hackathon-schedule.md): due Wed 9 Dec 09:00, finish by Mon 7 Dec, day-by-day plan
+- [Browser tests use throwaway profiles](browser-tests-use-throwaway-profiles.md): scripts that post must make and delete their own profile
+- [Scrub keys from session logs](session-log-secret-scrubbing.md): AIza, AQ. and GEMINI_API_KEY= values; check with counts only
